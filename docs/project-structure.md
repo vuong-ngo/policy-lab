@@ -1,6 +1,6 @@
 # Project structure guide
 
-[Project home](../README.md) · [GitHub workflow rules](rules/github-rules.md) · [Contribution guide](../CONTRIBUTING.md)
+[GitHub workflow rules](rules/github-rules.md)
 
 This guide explains how the repository folders are organized and where to place files when developing, testing, or documenting the project.
 
