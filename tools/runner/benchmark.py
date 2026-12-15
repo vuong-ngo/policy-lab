@@ -9,10 +9,10 @@ import numpy as np
 import yaml
 from tabulate import tabulate
 
-# Cho phép import api.db khi chạy trực tiếp từ runner/benchmark.py
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+# Cho phép import app.db khi chạy trực tiếp từ tools/runner/benchmark.py
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "services", "decision-api")))
 try:
-    from api import db as api_db
+    from app import db as api_db
 except Exception:
     api_db = None
 

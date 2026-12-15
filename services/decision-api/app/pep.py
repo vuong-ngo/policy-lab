@@ -4,9 +4,9 @@ from typing import Any, Dict, Optional
 
 from fastapi import Header, HTTPException, status
 
-from api import db
-from api.auth import AuthContext
-from api.decision_core import VALID_ENGINES, decision_core
+from app import db
+from app.auth import AuthContext
+from app.decision_core import VALID_ENGINES, decision_core
 
 
 class ForbiddenDecisionError(Exception):

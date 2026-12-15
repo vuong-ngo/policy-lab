@@ -7,13 +7,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from api.audit import AuditLogger
-from api.engine_keycloak import EngineKeycloak
-from api.errors import EngineUnavailableError
-from api.main import app
-from runner.benchmark import extract_valid_sample, load_cases, prepare_benchmark_cases
+from app.audit import AuditLogger
+from app.engines.engine_keycloak import EngineKeycloak
+from app.errors import EngineUnavailableError
+from app.main import app
+from tools.runner.benchmark import extract_valid_sample, load_cases, prepare_benchmark_cases
 
-ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 
 def test_keycloak_503_and_timeout_raise_engine_unavailable():
@@ -46,13 +46,13 @@ def test_authorize_endpoint_logs_error_and_returns_503_for_keycloak(tmp_path):
     log_file = tmp_path / "audit.jsonl"
     test_logger = AuditLogger(log_path=str(log_file))
 
-    from api.decision_core import decision_core
+    from app.decision_core import decision_core
 
     with (
         patch.object(decision_core.engine_keycloak, "client", mock_kc_client),
         patch.object(decision_core, "audit_logger", test_logger),
-        patch("api.decision_core.fetch_facts", return_value={"user": None, "resource": None}),
-        patch("api.audit.db.execute") as mock_db_exec,
+        patch("app.decision_core.fetch_facts", return_value={"user": None, "resource": None}),
+        patch("app.audit.db.execute") as mock_db_exec,
     ):
         decision_core.engine_keycloak.token_cache.clear()
         client = TestClient(app, raise_server_exceptions=False)
@@ -84,16 +84,16 @@ def test_authorize_endpoint_logs_error_and_returns_503_for_keycloak(tmp_path):
 
 def test_audit_logger_warns_on_db_failure_and_schema_allows_error(tmp_path, caplog):
     """#4: Schema/migration cho phép 'error' và AuditLogger ghi warning rõ khi DB lỗi."""
-    schema_sql = open(os.path.join(ROOT_DIR, "db", "schema.sql"), encoding="utf-8").read()
+    schema_sql = open(os.path.join(ROOT_DIR, "services", "postgres", "schema.sql"), encoding="utf-8").read()
     migration_sql = open(
-        os.path.join(ROOT_DIR, "db", "migrations", "001_decision_log_allow_error.sql"),
+        os.path.join(ROOT_DIR, "services", "postgres", "migrations", "001_decision_log_allow_error.sql"),
         encoding="utf-8",
     ).read()
     assert "CHECK (decision IN ('allow', 'deny', 'error'))" in schema_sql
     assert "CHECK (decision IN ('allow', 'deny', 'error'))" in migration_sql
 
     audit = AuditLogger(log_path=str(tmp_path / "audit.jsonl"))
-    with patch("api.audit.db.execute", side_effect=RuntimeError("db down")):
+    with patch("app.audit.db.execute", side_effect=RuntimeError("db down")):
         with caplog.at_level(logging.WARNING, logger="api.audit"):
             audit.log(
                 subject="sv_01",
@@ -127,14 +127,14 @@ def test_benchmark_excludes_khach_la_and_error_or_zero_samples():
 
 def test_lab_engine_switch_blocks_student_and_allows_lecturer():
     """#7: Chỉ giảng viên hoặc X-Lab-Admin-Key mới được đổi /api/lab/engine."""
-    from api.auth import AuthContext, get_current_user
+    from app.auth import AuthContext, get_current_user
 
     client = TestClient(app)
 
     student = AuthContext(subject="sv_01", roles=["sinh_vien"], khoa="CNTT", token="t")
     app.dependency_overrides[get_current_user] = lambda: student
     try:
-        with patch("api.routers.lab.db.fetch_one", return_value={"role": "sinh_vien"}):
+        with patch("app.routers.lab.db.fetch_one", return_value={"role": "sinh_vien"}):
             denied = client.post("/api/lab/engine", json={"engine": "cedar"})
         assert denied.status_code == 403
 

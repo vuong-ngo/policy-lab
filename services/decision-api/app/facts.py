@@ -1,5 +1,5 @@
 from typing import Any, Dict, Optional
-from api import db
+from app import db
 
 
 def fetch_facts(subject: str, resource_type: str, resource_id: str) -> Dict[str, Any]:

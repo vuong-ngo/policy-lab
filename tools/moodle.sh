@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-MOODLE_DIR="$ROOT_DIR/moodle"
+MOODLE_DIR="$ROOT_DIR/apps/moodle"
 ENV_FILE="$MOODLE_DIR/.env"
 
 case "${1:-}" in
@@ -14,7 +14,7 @@ case "${1:-}" in
     exec docker compose --env-file "$ENV_FILE" -f "$MOODLE_DIR/docker-compose.yml" -f "$MOODLE_DIR/docker-compose.dacn.yml" config --quiet
     ;;
   up|seed|down|ps|logs)
-    [[ -f "$ENV_FILE" ]] || { echo "Run first: bash scripts/moodle.sh configure" >&2; exit 1; }
+    [[ -f "$ENV_FILE" ]] || { echo "Run first: bash tools/moodle.sh configure" >&2; exit 1; }
     dc=(docker compose --env-file "$ENV_FILE" -f "$MOODLE_DIR/docker-compose.yml" -f "$MOODLE_DIR/docker-compose.dacn.yml")
     case "$1" in
       up)   exec "${dc[@]}" up -d --build ;;
@@ -25,7 +25,7 @@ case "${1:-}" in
     esac
     ;;
   *)
-    echo "Usage: bash scripts/moodle.sh {configure|config|up|seed|down|ps|logs}" >&2
+    echo "Usage: bash tools/moodle.sh {configure|config|up|seed|down|ps|logs}" >&2
     exit 2
     ;;
 esac

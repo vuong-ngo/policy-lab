@@ -4,11 +4,11 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel
 
-from api import db
-from api.auth import AuthContext, get_current_user
-from api.models import EnrollmentUpdateRequest
-from api.pep import get_active_engine, set_active_engine
-from scripts.sync_keycloak import sync_db_to_keycloak
+from app import db
+from app.auth import AuthContext, get_current_user
+from app.models import EnrollmentUpdateRequest
+from app.pep import get_active_engine, set_active_engine
+from services.keycloak.sync_keycloak import sync_db_to_keycloak
 
 router = APIRouter(prefix="/api/lab", tags=["Lab Tools"])
 

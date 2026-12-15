@@ -2,13 +2,13 @@ import os
 import time
 from typing import Any, Dict, Optional
 
-from api.audit import AuditLogger
-from api.engine_cedar import EngineCedar
-from api.engine_keycloak import EngineKeycloak
-from api.engine_opa import EngineOPA
-from api.errors import EngineUnavailableError
-from api.facts import fetch_facts
-from api.reason_helper import ReasonHelper
+from app.audit import AuditLogger
+from app.engines.engine_cedar import EngineCedar
+from app.engines.engine_keycloak import EngineKeycloak
+from app.engines.engine_opa import EngineOPA
+from app.errors import EngineUnavailableError
+from app.facts import fetch_facts
+from app.reason_helper import ReasonHelper
 
 VALID_ENGINES = ("opa", "cedar", "keycloak")
 

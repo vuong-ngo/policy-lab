@@ -101,7 +101,7 @@ async fn authorize_handler(
 fn configured_path(name: &str, default: &str) -> PathBuf {
     env::var_os(name).map(PathBuf::from).unwrap_or_else(|| {
         Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
+            .join("../..")
             .join(default)
     })
 }
@@ -212,7 +212,7 @@ mod tests {
     }
 
     fn load_sample_engine() -> CedarEngine {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         CedarEngine::from_files(
             &root.join("policies/cedar/schema.cedarschema"),
             &root.join("policies/cedar/policies.cedar"),
@@ -225,7 +225,7 @@ mod tests {
     #[test]
     fn shared_cases_match_expected() {
         let engine = load_sample_engine();
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let yaml_src = std::fs::read_to_string(root.join("data/cases.yaml"))
             .expect("cases.yaml must exist");
         let parsed: CasesFile =
@@ -293,7 +293,7 @@ mod tests {
     #[test]
     fn conflicting_enrolment_is_rejected_on_load() {
         let mut data: serde_json::Value =
-            serde_json::from_str(include_str!("../../data/data.json")).unwrap();
+            serde_json::from_str(include_str!("../../../data/data.json")).unwrap();
         data["courses"]["LMS-ATTT01"]["unenrolled"] = serde_json::json!(["sv_01"]);
         let result = crate::domain::entities_json(&data.to_string());
         assert!(result.unwrap_err().contains("conflicting enrolment"));
@@ -301,8 +301,8 @@ mod tests {
 
     #[tokio::test]
     async fn policy_evaluation_error_cannot_grant_access() {
-        let schema = include_str!("../../policies/cedar/schema.cedarschema");
-        let entities = include_str!("../../data/cedar_entities.json");
+        let schema = include_str!("../../../policies/cedar/schema.cedarschema");
+        let entities = include_str!("../../../data/cedar/cedar_entities.json");
         let policies = r#"
             permit (principal, action == Action::"edit", resource is Syllabus);
             forbid (principal, action == Action::"edit", resource is Syllabus)

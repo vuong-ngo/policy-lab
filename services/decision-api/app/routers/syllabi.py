@@ -1,11 +1,11 @@
 import time
 from fastapi import APIRouter, Depends
 
-from api import db
-from api.auth import AuthContext, get_current_user
-from api.decision_core import decision_core
-from api.models import ContentUpdateRequest
-from api.pep import enforce_resource_access, log_allowed_request, resolve_engine
+from app import db
+from app.auth import AuthContext, get_current_user
+from app.decision_core import decision_core
+from app.models import ContentUpdateRequest
+from app.pep import enforce_resource_access, log_allowed_request, resolve_engine
 
 router = APIRouter(prefix="/api/syllabi", tags=["Syllabi"])
 

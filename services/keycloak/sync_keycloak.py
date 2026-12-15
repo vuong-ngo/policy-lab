@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
-from api import db
+from app import db
 
 
 def _get_admin_token(client: httpx.Client, base_url: str, admin_user: str, admin_pass: str) -> str:
