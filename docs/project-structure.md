@@ -17,7 +17,7 @@ policy-lab/
 ├── .editorconfig                    Shared formatting rules (UTF-8, LF, indentation)
 ├── .gitattributes                   Git line-ending and binary file settings
 ├── .gitignore                       Files and folders excluded from Git
-├── LICENSE / NOTICE / CITATION.cff  Licensing and repository metadata
+├── LICENSE                          Policy Lab license
 │
 ├── apps/                            Sample client applications
 │   ├── ctdt/                        Curriculum sample app (guide, build, source, tests)
@@ -28,9 +28,10 @@ policy-lab/
 │   │   ├── app/                     API application source code
 │   │   │   └── engines/             Per-engine protocol adapters
 │   │   └── tests/                   API unit tests
-│   ├── opa/                         OPA service config and integration tests
+│   ├── opa/                         OPA configuration guide
 │   ├── cedar/                       Cedar HTTP evaluator service, build, and tests
-│   └── keycloak/                    Keycloak provisioning scripts and integration tests
+│   ├── keycloak/                    Keycloak synchronization script
+│   └── postgres/                    Schema, seed and migrations
 │
 ├── policies/                        Policy definitions separated from deployment config
 │   ├── opa/                         Rego policy files and native policy tests
@@ -41,7 +42,8 @@ policy-lab/
 │   ├── cedar/                       Entity files formatted for Cedar
 │   └── keycloak/                    Sanitized realm import files for Keycloak
 │
-├── tools/                           Automation scripts for verification and benchmarking
+├── tools/                           Configuration, checks and Moodle launcher
+│   └── runner/                      Comparison, E2E and benchmark scripts
 │
 ├── evidence/                        Reviewed outputs and reports grouped by requirement
 │
@@ -49,8 +51,9 @@ policy-lab/
 │   ├── project-structure.md         This folder-usage guide
 │   ├── architecture/                Architecture diagrams and layout specifications
 │   ├── rules/                       GitHub workflow rules
-│   ├── issues/                      Task and planning drafts
-│   └── reference/                   Optional technical reference notes
+│   ├── migration/                   Path inventory and migration results
+│   ├── licenses/                    Original DACN license
+│   └── reference/                   Archived DACN files
 │
 └── .github/
     └── workflows/                   Reserved for automated CI checks
@@ -92,6 +95,6 @@ The following items are ignored by [.gitignore](../.gitignore) and must stay loc
 - Raw runtime logs and local app state (`*.jsonl`, `evidence/*/logs/`, local storage/uploads)
 - Editor and environment directories (`.obsidian/`, `.vscode/`, `.idea/`, `.venv/`, `__pycache__/`)
 
-## Empty directories
+## Historical files
 
-Git tracks files, not empty folders. Planned subdirectories (such as `policies/opa/`, `policies/cedar/`, `policies/keycloak/`, `services/decision-api/app/engines/`, `services/decision-api/tests/`, `evidence/`, and `.github/workflows/`) may not appear on a fresh clone until their first file is committed. Create any needed folder when adding its first real file.
+See [migration results](migration/results.md) for the move checkpoint. The archived files in `docs/reference/dacn/` preserve original content. Use the active fixtures in `data/` for tests.

@@ -1,0 +1,145 @@
+name: policy-lab
+
+services:
+  opa:
+    image: ${OPA_IMAGE:-openpolicyagent/opa:1.0.0}
+    command: ["run", "--server", "--addr=:8181", "/policies/policy.rego"]
+    ports:
+      - "127.0.0.1:${OPA_PORT:-8181}:8181"
+    volumes:
+      - ./policies/opa:/policies:ro
+
+  keycloak:
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.0.0}
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-lab-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-}
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8080}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - type: bind
+        source: ./.runtime/k6-lab-realm.json
+        target: /opt/keycloak/data/import/k6-lab-realm.json
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  postgres:
+    profiles: [integration, apps]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: k6_authz
+      POSTGRES_USER: k6_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - ./services/postgres/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./services/postgres/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U k6_user -d k6_authz"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  cedar:
+    profiles: [integration, apps]
+    build: ./services/cedar
+    ports:
+      - "127.0.0.1:${CEDAR_PORT:-8282}:8182"
+    volumes:
+      - ./policies/cedar:/policies:ro
+      - ./data/data.json:/data/data.json:ro
+
+  decision-api:
+    profiles: [integration, apps]
+    build:
+      context: .
+      dockerfile: services/decision-api/Dockerfile
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    ports:
+      - "127.0.0.1:${DECISION_API_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: "postgresql://k6_user:${POSTGRES_PASSWORD:-}@postgres:5432/k6_authz"
+      OPA_URL: http://opa:8181/v1/data/authz/allow
+      CEDAR_URL: http://cedar:8182
+      CEDAR_BACKEND: http
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_PUBLIC_URL: http://localhost:${KEYCLOAK_PORT:-8080}
+      KEYCLOAK_ADMIN_USER: ${KEYCLOAK_ADMIN_USERNAME:-lab-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
+      LAB_DEMO_PASSWORD: ${LAB_DEMO_PASSWORD:-}
+      LAB_ADMIN_KEY: ${LAB_ADMIN_KEY:-}
+      AUTH_ENGINE: ${DEFAULT_ENGINE:-opa}
+      LAB_MODE: "${LAB_MODE:-true}"
+      SHADOW_ENGINES: ${SHADOW_ENGINES:-}
+      CORS_ALLOW_ORIGINS: http://localhost:${CTDT_PORT:-8082},http://127.0.0.1:${CTDT_PORT:-8082}
+      UVICORN_LOG_LEVEL: ${LOG_LEVEL:-info}
+      AUDIT_JSONL_PATH: /app/logs/audit.jsonl
+    volumes:
+      - ./policies/cedar:/app/policies/cedar:ro
+      - ./.runtime/logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      opa:
+        condition: service_started
+      cedar:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,json; assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/health'))['db']"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  runner:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: services/decision-api/Dockerfile
+      target: verification
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    environment:
+      API_URL: http://decision-api:8000
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      LAB_DEMO_PASSWORD: ${LAB_DEMO_PASSWORD:-}
+      LAB_MODE: "${LAB_MODE:-true}"
+      DATABASE_URL: "postgresql://k6_user:${POSTGRES_PASSWORD:-}@postgres:5432/k6_authz"
+      AUDIT_JSONL_PATH: /app/logs/audit.jsonl
+    volumes:
+      - ./data:/app/data:ro
+      - ./policies:/app/policies:ro
+      - ./.runtime/logs:/app/logs:ro
+      - ./evidence:/app/evidence
+    command: ["python", "-m", "tools.runner.run_cases"]
+
+  ctdt:
+    profiles: [apps]
+    build: ./apps/ctdt
+    ports:
+      - "127.0.0.1:${CTDT_PORT:-8082}:80"
+    environment:
+      KEYCLOAK_PUBLIC_URL: http://localhost:${KEYCLOAK_PORT:-8080}
+      MOODLE_URL: http://localhost:${MOODLE_PORT:-8081}
+      LAB_MODE: "${LAB_MODE:-true}"
+    depends_on:
+      decision-api:
+        condition: service_healthy
+
+volumes:
+  keycloak-data:
+  postgres-data:

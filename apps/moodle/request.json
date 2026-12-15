@@ -1,0 +1,6 @@
+{
+  "subject": "sv_01",
+  "action": "view",
+  "resource": {"type": "course", "id": "LMS-ATTT01"},
+  "engine": "opa"
+}

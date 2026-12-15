@@ -1,0 +1,85 @@
+# --- Operating System ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- IDE & Editors ---
+.vscode/
+.idea/
+.obsidian/
+*.swp
+*.swo
+*~
+*.tmp
+*.log
+.nvim/
+.direnv/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv
+.env
+.env.local
+.env.*.local
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.pyright/
+*.egg-info/
+dist/
+build/
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-store/
+*.tgz
+
+# --- Secrets & config ---
+*.key
+*.pem
+*.crt
+secrets/
+vault/
+data/keycloak/realm-*.secrets.json
+
+# --- Evidence & logs (runtime artifacts, not source) ---
+evidence/*/logs/
+*.jsonl
+
+# --- OS temp ---
+*.bak
+*.orig
+
+# --- ReUSE / SPDX ---
+.reuse/dep5
+
+# Local application state and private exports
+/apps/moodle/moodledata/
+/apps/moodle/config.php
+/apps/ctdt/storage/
+/.runtime/
+*.mbz
+*.sql.gz
+
+# Local-only raw reference archives and unsanitized sample credentials
+/docs/specifications/originals/
+.env.*
+!.env.example
+/services/cedar/target/
+/logs/
