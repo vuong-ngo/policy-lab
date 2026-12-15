@@ -1,0 +1,76 @@
+name: policy-lab
+
+x-application: &application
+  profiles: [apps]
+  environment:
+    DECISION_API_URL: http://decision-api:8000
+    DEFAULT_ENGINE: ${DEFAULT_ENGINE:-opa}
+  depends_on:
+    - decision-api
+
+services:
+  # Sample clients. Enable only after providing the application builds.
+  moodle:
+    <<: *application
+    build: ./apps/moodle
+    ports:
+      - "127.0.0.1:${MOODLE_PORT:-8081}:8000"
+
+  ctdt:
+    <<: *application
+    build: ./apps/ctdt
+    ports:
+      - "127.0.0.1:${CTDT_PORT:-8082}:8000"
+
+  # Shared boundary for sample applications and verification tools.
+  decision-api:
+    profiles: [integration, apps]
+    build: ./services/decision-api
+    ports:
+      - "127.0.0.1:${DECISION_API_PORT:-8000}:8000"
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      OPA_URL: http://opa:8181
+      CEDAR_URL: http://cedar:8000
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: k6-lab
+      KEYCLOAK_CLIENT_ID: k6-decision-api
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
+    depends_on:
+      - opa
+      - cedar
+      - keycloak
+
+  # Authorization services.
+  opa:
+    image: ${OPA_IMAGE:-openpolicyagent/opa:latest}
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "/lab/data.json", "/policies"]
+    ports:
+      - "127.0.0.1:${OPA_PORT:-8181}:8181"
+    volumes:
+      - ./data/data.json:/lab/data.json:ro
+      - ./policies/opa:/policies:ro
+
+  cedar:
+    profiles: [integration, apps]
+    build: ./services/cedar
+    ports:
+      - "127.0.0.1:${CEDAR_PORT:-8282}:8000"
+    environment:
+      CEDAR_ENTITIES: /lab/entities.json
+      CEDAR_POLICIES: /policies/policies.cedar
+    volumes:
+      - ./data/cedar/cedar_entities.json:/lab/entities.json:ro
+      - ./policies/cedar:/policies:ro
+
+  keycloak:
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26}
+    command: ["start-dev", "--import-realm"]
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"
+    environment:
+      KC_DB: dev-file
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-lab-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-}
+    volumes:
+      - ./data/keycloak/realm-k6-lab.json:/opt/keycloak/data/import/realm-k6-lab.json:ro

@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+*.docx binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.zip binary
+*.jar binary
+
+*.md text
+*.yaml text
+*.yml text
+*.json text
+*.rego text
+*.cedar text
+*.py text
+*.toml text
+*.cfg text

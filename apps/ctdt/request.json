@@ -1,0 +1,6 @@
+{
+  "subject": "gv_cntt_01",
+  "action": "edit",
+  "resource": {"type": "syllabus", "id": "DC-CNTT-001"},
+  "engine": "opa"
+}
