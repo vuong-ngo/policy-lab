@@ -125,10 +125,11 @@ def test_benchmark_excludes_khach_la_and_error_or_zero_samples():
     ) == ("ok", 2.5, 3.1)
 
 
-def test_lab_engine_switch_blocks_student_and_allows_lecturer():
+def test_lab_engine_switch_blocks_student_and_allows_lecturer(monkeypatch):
     """#7: Chỉ giảng viên hoặc X-Lab-Admin-Key mới được đổi /api/lab/engine."""
     from app.auth import AuthContext, get_current_user
 
+    monkeypatch.setenv("LAB_ADMIN_KEY", "test-only")
     client = TestClient(app)
 
     student = AuthContext(subject="sv_01", roles=["sinh_vien"], khoa="CNTT", token="t")
@@ -142,7 +143,7 @@ def test_lab_engine_switch_blocks_student_and_allows_lecturer():
         allowed_admin = client.post(
             "/api/lab/engine",
             json={"engine": "cedar"},
-            headers={"X-Lab-Admin-Key": os.getenv("LAB_ADMIN_KEY", "k6-lab-admin-key")},
+            headers={"X-Lab-Admin-Key": os.environ["LAB_ADMIN_KEY"]},
         )
         assert allowed_admin.status_code == 200
         assert allowed_admin.json() == {"engine": "cedar"}

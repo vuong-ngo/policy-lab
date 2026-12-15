@@ -23,7 +23,7 @@ def _require_lab_mode():
 
 def _require_lab_admin(x_lab_admin_key: Optional[str] = Header(default=None, alias="X-Lab-Admin-Key")):
     _require_lab_mode()
-    expected = os.getenv("LAB_ADMIN_KEY", "k6-lab-admin-key")
+    expected = os.getenv("LAB_ADMIN_KEY", "")
     if not x_lab_admin_key or x_lab_admin_key != expected:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -36,7 +36,7 @@ def _require_lecturer_or_admin(
     x_lab_admin_key: Optional[str] = Header(default=None, alias="X-Lab-Admin-Key"),
 ) -> AuthContext:
     _require_lab_mode()
-    expected = os.getenv("LAB_ADMIN_KEY", "k6-lab-admin-key")
+    expected = os.getenv("LAB_ADMIN_KEY", "")
     if x_lab_admin_key and x_lab_admin_key == expected:
         return user
     if "giang_vien" in user.roles:

@@ -15,7 +15,7 @@ def _normalize_dsn(raw_url: str) -> str:
 
 
 DATABASE_URL = _normalize_dsn(
-    os.getenv("DATABASE_URL", "postgresql://k6_user:k6_lab_db_pass@postgres:5432/k6_authz")
+    os.getenv("DATABASE_URL", "")
 )
 
 _pool: Optional[ConnectionPool] = None

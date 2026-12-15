@@ -3,7 +3,7 @@ import { KeyRound, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { apiRequest } from '../api/client';
 
 export default function LabAdminTab({ onUnauthorized, onActionCompleted }) {
-  const [adminKey, setAdminKey] = useState('k6-lab-admin-key');
+  const [adminKey, setAdminKey] = useState('');
   const [data, setData] = useState(null);
   const [statusMsg, setStatusMsg] = useState(null);
   const [loading, setLoading] = useState(false);

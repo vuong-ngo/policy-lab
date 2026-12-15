@@ -154,7 +154,7 @@ def sync_db_to_keycloak() -> Dict[str, Any]:
     realm = os.getenv("KEYCLOAK_REALM", "k6-lab")
     client_id = os.getenv("KEYCLOAK_CLIENT_ID", "k6-decision-api")
     admin_user = os.getenv("KEYCLOAK_ADMIN_USER", "admin")
-    admin_pass = os.getenv("KEYCLOAK_ADMIN_PASSWORD", "admin")
+    admin_pass = os.getenv("KEYCLOAK_ADMIN_PASSWORD", "")
 
     users_db = db.fetch_all("SELECT username, khoa_ma FROM app_user ORDER BY username")
     syllabi_db = db.fetch_all("SELECT id, khoa_ma FROM syllabus ORDER BY id")

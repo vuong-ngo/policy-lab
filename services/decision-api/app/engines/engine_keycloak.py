@@ -32,8 +32,8 @@ class EngineKeycloak:
         self.keycloak_url = base_url
         self.realm = realm or os.getenv("KEYCLOAK_REALM", "k6-lab")
         self.client_id = client_id or os.getenv("KEYCLOAK_CLIENT_ID", "k6-decision-api")
-        self.client_secret = client_secret or os.getenv("KEYCLOAK_CLIENT_SECRET", "doi-bi-mat-lab")
-        self.password = password or os.getenv("LAB_DEMO_PASSWORD", "Lab@2026!")
+        self.client_secret = client_secret or os.getenv("KEYCLOAK_CLIENT_SECRET", "")
+        self.password = password or os.getenv("LAB_DEMO_PASSWORD", "")
         self.timeout = timeout if timeout is not None else float(os.getenv("KEYCLOAK_TIMEOUT", "45.0"))
         self.token_url = f"{self.keycloak_url}/realms/{self.realm}/protocol/openid-connect/token"
         self.client = httpx.Client(timeout=self.timeout)
