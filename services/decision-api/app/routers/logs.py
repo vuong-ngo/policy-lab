@@ -1,8 +1,8 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, Query
 
-from api import db
-from api.auth import AuthContext, get_current_user
+from app import db
+from app.auth import AuthContext, get_current_user
 
 router = APIRouter(prefix="/api", tags=["Audit Logs"])
 

@@ -1,6 +1,6 @@
 # Shared Decision API
 
-> **[Initialization](../../docs/initialization.md)** · This is an interface proposal. There is no HTTP server, adapter implementation, or audit writer yet.
+> The [imported API](app/main.py) exposes `GET /health`, `POST /authorize` for the lab runner and `POST /api/authorize` for authenticated requests. The latter derives the subject from a bearer JWT. See [working request paths](../../docs/configuration.md#sample-requests). The IF-01 contract below describes the target interface. `/v1/decisions` remains a proposal.
 
 [Architecture](../../docs/architecture/README.md) · [Data contract](../../data/README.md) · [Verification](../../tools/README.md)
 
@@ -8,7 +8,7 @@
 
 The [Moodle](../../apps/moodle/README.md) and [CTDT](../../apps/ctdt/README.md) samples and verification tools will share this interface. Compose expects a local Dockerfile in this directory and an HTTP listener on port 8000. The examples illustrate formats and expected behavior.
 
-## Request
+## Proposed request
 
 `POST /v1/decisions` with `Content-Type: application/json`. The following request exercises LM01 through OPA.
 
@@ -94,13 +94,13 @@ The benchmark measures end-to-end latency separately at the caller.
 
 ## Implementation boundaries
 
-| Planned path under `services/decision-api/` | Responsibility |
+| Path under `services/decision-api/` | Responsibility |
 |---|---|
 | `app/main.py` | Register the three adapters and initialize shared dependencies |
-| `app/routes.py` and `app/schemas.py` | Parse requests, validate fields, and map outcomes to HTTP |
-| `app/decision.py` | Dispatch one request through one adapter |
-| `app/engines/base.py` | Define common input, result, and error types |
-| `app/engines/opa.py`, `cedar.py`, `keycloak.py` | Translate native protocols |
+| `app/routers/` and `app/models.py` | Parse requests, validate fields, and map outcomes to HTTP |
+| `app/decision_core.py` | Dispatch one request through one adapter |
+| `app/errors.py` | Define shared errors |
+| `app/engines/engine_*.py` | Translate native protocols |
 | `app/audit.py` | Write the normalized event at one point in the request lifecycle |
 | `tests/` | Check validation, dispatch, denial, failure handling, and audit correlation |
 

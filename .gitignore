@@ -81,3 +81,5 @@ evidence/*/logs/
 /docs/specifications/originals/
 .env.*
 !.env.example
+/services/cedar/target/
+/logs/

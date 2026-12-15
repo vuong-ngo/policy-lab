@@ -1,0 +1,226 @@
+{
+  "allowRemoteResourceManagement": true,
+  "policyEnforcementMode": "ENFORCING",
+  "resources": [
+    {
+      "name": "DC-CNTT-001",
+      "ownerManagedAccess": false,
+      "displayName": "DC-CNTT-001",
+      "attributes": {},
+      "uris": [],
+      "scopes": [
+        {
+          "name": "view"
+        },
+        {
+          "name": "edit"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "DC-TOAN-001",
+      "ownerManagedAccess": false,
+      "displayName": "DC-TOAN-001",
+      "attributes": {},
+      "uris": [],
+      "scopes": [
+        {
+          "name": "view"
+        },
+        {
+          "name": "edit"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "LMS-ATTT01",
+      "ownerManagedAccess": false,
+      "displayName": "LMS-ATTT01",
+      "attributes": {},
+      "uris": [],
+      "scopes": [
+        {
+          "name": "view"
+        },
+        {
+          "name": "edit"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "LMS-GT01",
+      "ownerManagedAccess": false,
+      "displayName": "LMS-GT01",
+      "attributes": {},
+      "uris": [],
+      "scopes": [
+        {
+          "name": "view"
+        },
+        {
+          "name": "edit"
+        }
+      ],
+      "icon_uri": ""
+    }
+  ],
+  "policies": [
+    {
+      "name": "pol-giang-vien",
+      "description": "",
+      "type": "role",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "fetchRoles": "false",
+        "roles": "[{\"id\":\"giang_vien\",\"required\":false}]"
+      }
+    },
+    {
+      "name": "pol-khoa-cntt",
+      "description": "",
+      "type": "group",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "groups": "[{\"path\":\"/KHOA_CNTT\",\"extendChildren\":false}]",
+        "groupsClaim": ""
+      }
+    },
+    {
+      "name": "pol-khoa-toan",
+      "description": "",
+      "type": "group",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "groups": "[{\"path\":\"/KHOA_TOAN\",\"extendChildren\":false}]",
+        "groupsClaim": ""
+      }
+    },
+    {
+      "name": "pol-gv-attt01",
+      "description": "",
+      "type": "user",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "users": "[\"gv_cntt_01\"]"
+      }
+    },
+    {
+      "name": "pol-gv-gt01",
+      "description": "",
+      "type": "user",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "users": "[\"gv_toan_01\"]"
+      }
+    },
+    {
+      "name": "pol-sv-attt01",
+      "description": "",
+      "type": "user",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "users": "[\"sv_01\"]"
+      }
+    },
+    {
+      "name": "pol-sv-gt01",
+      "description": "",
+      "type": "user",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "users": "[\"sv_02\"]"
+      }
+    },
+    {
+      "name": "perm-dc-cntt",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "resources": "[\"DC-CNTT-001\"]",
+        "applyPolicies": "[\"pol-khoa-cntt\",\"pol-giang-vien\"]"
+      }
+    },
+    {
+      "name": "perm-dc-toan",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "resources": "[\"DC-TOAN-001\"]",
+        "applyPolicies": "[\"pol-khoa-toan\",\"pol-giang-vien\"]"
+      }
+    },
+    {
+      "name": "perm-attt01-view",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"LMS-ATTT01\"]",
+        "scopes": "[\"view\"]",
+        "applyPolicies": "[\"pol-sv-attt01\",\"pol-gv-attt01\"]"
+      }
+    },
+    {
+      "name": "perm-attt01-edit",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"LMS-ATTT01\"]",
+        "scopes": "[\"edit\"]",
+        "applyPolicies": "[\"pol-gv-attt01\"]"
+      }
+    },
+    {
+      "name": "perm-gt01-view",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"LMS-GT01\"]",
+        "scopes": "[\"view\"]",
+        "applyPolicies": "[\"pol-gv-gt01\",\"pol-sv-gt01\"]"
+      }
+    },
+    {
+      "name": "perm-gt01-edit",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"LMS-GT01\"]",
+        "scopes": "[\"edit\"]",
+        "applyPolicies": "[\"pol-gv-gt01\"]"
+      }
+    }
+  ],
+  "scopes": [
+    {
+      "name": "view",
+      "iconUri": ""
+    },
+    {
+      "name": "edit",
+      "iconUri": ""
+    }
+  ],
+  "decisionStrategy": "UNANIMOUS"
+}

@@ -2,7 +2,7 @@
 
 [Architecture](../docs/architecture/README.md) · [Requirements](../docs/srs-policy-lab.md) · [Decision API](../services/decision-api/README.md)
 
-The proposed architecture requires all three services to use the same synthetic business facts. Only the verification tools read expected answers. The repository includes the synthetic baseline from the N06 K6 sample archive. No parent-directory files are required at runtime. Display names and notes were translated into English. User IDs, resource IDs, source keys, relationships, and expected decisions were preserved.
+The proposed architecture requires all three services to use the same synthetic business facts. Only the verification tools read expected answers. The repository includes the synthetic baseline from the N06 K6 sample archive. No parent-directory files are required at runtime. The active case table preserves the original DACN text, 15 baseline cases, eight extended cases and three authentication errors. User IDs, resource IDs, source keys, relationships, and expected decisions were preserved.
 
 The [Moodle request](../apps/moodle/request.json) and [CTDT request](../apps/ctdt/request.json) are examples for manual integration. Keep their corresponding expectations in [cases.yaml](cases.yaml).
 

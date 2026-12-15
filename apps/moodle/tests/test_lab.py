@@ -14,7 +14,7 @@ import tempfile
 import unittest
 
 LAB = Path(__file__).resolve().parents[1]
-REPO = LAB.parent
+REPO = LAB.parents[1]
 
 
 def parse_dockerfile_copy_entries(dockerfile: Path) -> list[tuple[list[str], str]]:

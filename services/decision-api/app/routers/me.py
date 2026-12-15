@@ -1,9 +1,9 @@
 import os
 from fastapi import APIRouter, Depends
 
-from api import db
-from api.auth import AuthContext, get_current_user
-from api.decision_core import VALID_ENGINES
+from app import db
+from app.auth import AuthContext, get_current_user
+from app.decision_core import VALID_ENGINES
 
 router = APIRouter(prefix="/api", tags=["Profile"])
 

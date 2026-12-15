@@ -6,13 +6,13 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from api import db
-from api.auth import AuthContext, get_current_user
-from api.decision_core import decision_core
-from api.errors import EngineUnavailableError
-from api.models import AuthenticatedDecisionRequest, DecisionRequest, DecisionResponse
-from api.pep import ForbiddenDecisionError, resolve_engine
-from api.routers import bench, courses, lab, logs, me, syllabi
+from app import db
+from app.auth import AuthContext, get_current_user
+from app.decision_core import decision_core
+from app.errors import EngineUnavailableError
+from app.models import AuthenticatedDecisionRequest, DecisionRequest, DecisionResponse
+from app.pep import ForbiddenDecisionError, resolve_engine
+from app.routers import bench, courses, lab, logs, me, syllabi
 
 
 @asynccontextmanager

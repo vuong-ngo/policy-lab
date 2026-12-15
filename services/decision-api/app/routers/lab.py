@@ -4,11 +4,11 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel
 
-from api import db
-from api.auth import AuthContext, get_current_user
-from api.models import EnrollmentUpdateRequest
-from api.pep import get_active_engine, set_active_engine
-from scripts.sync_keycloak import sync_db_to_keycloak
+from app import db
+from app.auth import AuthContext, get_current_user
+from app.models import EnrollmentUpdateRequest
+from app.pep import get_active_engine, set_active_engine
+from services.keycloak.sync_keycloak import sync_db_to_keycloak
 
 router = APIRouter(prefix="/api/lab", tags=["Lab Tools"])
 
@@ -23,7 +23,7 @@ def _require_lab_mode():
 
 def _require_lab_admin(x_lab_admin_key: Optional[str] = Header(default=None, alias="X-Lab-Admin-Key")):
     _require_lab_mode()
-    expected = os.getenv("LAB_ADMIN_KEY", "k6-lab-admin-key")
+    expected = os.getenv("LAB_ADMIN_KEY", "")
     if not x_lab_admin_key or x_lab_admin_key != expected:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -36,7 +36,7 @@ def _require_lecturer_or_admin(
     x_lab_admin_key: Optional[str] = Header(default=None, alias="X-Lab-Admin-Key"),
 ) -> AuthContext:
     _require_lab_mode()
-    expected = os.getenv("LAB_ADMIN_KEY", "k6-lab-admin-key")
+    expected = os.getenv("LAB_ADMIN_KEY", "")
     if x_lab_admin_key and x_lab_admin_key == expected:
         return user
     if "giang_vien" in user.roles:

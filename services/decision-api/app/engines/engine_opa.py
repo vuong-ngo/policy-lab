@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import httpx
 
-from api.errors import EngineUnavailableError
+from app.errors import EngineUnavailableError
 
 
 class EngineOPA:

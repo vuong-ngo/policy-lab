@@ -204,7 +204,7 @@ export default function App() {
 
             <a
               className="btn btn-outline"
-              href={import.meta.env.VITE_MOODLE_URL || 'http://localhost:8082'}
+              href={window.__APP_CONFIG__?.MOODLE_URL || import.meta.env.VITE_MOODLE_URL || 'http://localhost:8081'}
               target="_blank"
               rel="noreferrer"
             >

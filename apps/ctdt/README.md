@@ -1,6 +1,6 @@
 # CTDT sample
 
-> **[Initialization](../../docs/initialization.md)** · This sample currently consists of a guide and a JSON request. The application and database are planned.
+> See [local configuration](../../docs/configuration.md) for browser URLs, credentials and service prerequisites.
 
 [Project home](../../README.md) · [Configuration](../../docs/configuration.md) · [Decision contract](../../services/decision-api/README.md)
 
@@ -20,10 +20,8 @@ Map the local syllabus to its shared resource ID. For CT01, the subject is `gv_c
 
 Use `resource.type = syllabus`. The authorization service resolves department membership from [shared facts](../../data/README.md). Keep the department comparison out of the application.
 
-## Add the application
+## Local startup
 
-Place application source, a reproducible build description, synthetic seed instructions, and tests here. Use isolated lab storage. Keep database dumps, local credentials, uploaded documents, and real curriculum records out of the repository.
+Run `make ctdt` and open http://localhost:8082. Nginx serves the React build on port 80 and proxies `/api/` and `/health` to the Decision API. The entrypoint writes browser settings to `env-config.js`.
 
-The planned container listens on port 8000. Compose supplies `DECISION_API_URL` and `DEFAULT_ENGINE`. The default host port is 8082. Enforce a grant only for a successful `allow`. On service failure, prevent the update and retain the error for diagnosis.
-
-Use [the request example](../../docs/configuration.md#sample-requests) to exercise IF-01 before wiring a UI.
+Use [the request example](../../docs/configuration.md#sample-requests) to test the lab endpoint directly.

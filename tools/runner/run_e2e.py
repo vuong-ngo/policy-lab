@@ -53,7 +53,7 @@ def main():
     parser.add_argument("--keycloak-url", default=os.getenv("KEYCLOAK_INTERNAL_URL", "http://keycloak:8080"))
     parser.add_argument("--realm", default=os.getenv("KEYCLOAK_REALM", "k6-lab"))
     parser.add_argument("--fe-client-id", default=os.getenv("KEYCLOAK_FE_CLIENT_ID", "k6-demo-app"))
-    parser.add_argument("--password", default=os.getenv("LAB_DEMO_PASSWORD", "Lab@2026!"))
+    parser.add_argument("--password", default=os.getenv("LAB_DEMO_PASSWORD", ""))
     parser.add_argument("--cases-file", default=os.getenv("CASES_FILE", "/app/data/cases.yaml"))
     parser.add_argument("--engines", default="opa,cedar,keycloak")
     parser.add_argument("--out-evidence", default="/app/evidence/FR-06/ket_qua_e2e.md")

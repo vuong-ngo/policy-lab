@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 
-from api import db
-from api.auth import AuthContext, get_current_user
+from app import db
+from app.auth import AuthContext, get_current_user
 
 router = APIRouter(prefix="/api", tags=["Benchmark"])
 

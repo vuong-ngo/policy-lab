@@ -20,7 +20,7 @@ class ReasonHelper:
             return "Hợp lệ / Cho phép truy cập"
 
         if facts is None:
-            from api.facts import fetch_facts
+            from app.facts import fetch_facts
 
             facts = fetch_facts(subject, resource_type, resource_id)
 

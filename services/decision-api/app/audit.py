@@ -4,7 +4,7 @@ import os
 from datetime import datetime, timezone
 from typing import Optional
 
-from api import db
+from app import db
 
 logger = logging.getLogger("api.audit")
 

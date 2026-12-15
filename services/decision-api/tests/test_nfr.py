@@ -3,10 +3,10 @@ import os
 import re
 import yaml
 
-from api.engine_cedar import EngineCedar
-from api.reason_helper import ReasonHelper
+from app.engines.engine_cedar import EngineCedar
+from app.reason_helper import ReasonHelper
 
-ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 
 def _load_data_json():
@@ -42,7 +42,7 @@ def _facts_from_seed(data: dict, subject: str, rtype: str, rid: str) -> dict:
             "noi_dung": c.get("noi_dung", ""),
             "instructors": c.get("instructors", []),
             "enrolled": c.get("enrolled", []),
-            "cancelled": c.get("cancelled", []),
+            "cancelled": c.get("unenrolled", []),
         }
     return {"user": user_fact, "resource": res_fact}
 
@@ -95,7 +95,7 @@ def test_nfr01_no_real_school_urls_or_moodle_accounts():
         r"stu\.edu\.vn",
         r"DH52\d{6}",
     ]
-    scan_dirs = ["api", "fe/src", "policies", "db", "runner", "scripts"]
+    scan_dirs = ["services/decision-api/app", "apps/ctdt/src", "policies", "services/postgres", "tools/runner", "services/keycloak"]
     for rel_dir in scan_dirs:
         full_dir = os.path.join(ROOT_DIR, rel_dir)
         if not os.path.exists(full_dir):

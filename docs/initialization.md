@@ -1,5 +1,7 @@
 # Initialization checklist
 
+This checklist records the initial review scope. See [migration results](migration/results.md) for completed moves, verification and remaining runtime checks.
+
 [Project home](../README.md) · [Target architecture](architecture/README.md) · [GitHub workflow rules](rules/github-rules.md)
 
 ## Purpose of this stage
