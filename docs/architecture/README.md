@@ -1,6 +1,6 @@
 # Target system architecture
 
-> **[Initialization](../initialization.md)** · This diagram describes the proposed request flow. It does not represent running containers or completed integrations.
+> The diagram shows the target decision flow. The imported API loads facts from PostgreSQL, passes them to OPA or builds typed entities for Cedar, and uses Keycloak for identity and UMA authorization. See [runtime checks](../migration/results.md).
 
 [Project home](../../README.md) · [Repository layout](repository-layout.md) · [Requirements](../srs-policy-lab.md)
 

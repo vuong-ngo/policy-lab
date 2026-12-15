@@ -1,29 +1,30 @@
 # Verification and benchmarking
 
-> **[Initialization](../docs/initialization.md)** · The Makefile supports static checks. The comparison runner, benchmark, and audit checks below are specifications for future work.
-
-[Requirements](../docs/srs-policy-lab.md) · [Shared data](../data/README.md) · [Decision API](../services/decision-api/README.md)
-
-The planned runner and benchmark share one case loader and one HTTP client. Both use the public Decision API. Direct service calls belong in service integration tests.
+[Setup](../docs/configuration.md) · [Migration results](../docs/migration/results.md) · [Shared data](../data/README.md)
 
 ## Local tasks
 
-| Command from repository root | Purpose | Current status |
-|---|---|---|
-| `docker compose config --quiet` | Validate Compose structure | Static check only |
-| `make check` or `make lint` | Validate Compose profiles and JSON syntax | Static checks only |
-| `make test` | Run Decision API unit tests | Requires test modules |
-| `make up` | Start OPA and Keycloak | Requires images and [local setup](../docs/configuration.md) |
-| `make integration` | Add Cedar and the Decision API | Requires local builds and policies |
-| `make apps` | Include Moodle and CTDT | Requires sample application builds |
-| `make run-cases` | Compare authorization outcomes | Requires `tools/run_cases.py` |
-| `make bench` | Measure end-to-end latency | Requires `tools/bench.py` and a working lab |
+Run from the repository root. The [runner scripts](runner/) execute in the verification image on the Policy Lab network.
 
-As each task becomes available, update this table and the [project README](../README.md) with tested setup steps, tool versions, and expected output.
+| Command | Purpose |
+|---|---|
+| `make check` | Validate Compose, fixtures, sources and Moodle configuration without launching services |
+| `python3 tools/verify_migration.py` | Compare Git ancestry, file contents and modes at the move checkpoint |
+| `make test-cedar` | Run Rust tests with Cargo |
+| `make test-api` | Run pytest in a Docker container |
+| `make integration` | Start the three engines, database and Decision API |
+| `make run-cases` | Compare 15 baseline cases across three engines via `/authorize` |
+| `make extended` | Include eight additional cases |
+| `make e2e` | Exercise authenticated resource routes and three authentication error cases |
+| `make bench` | Measure the lab endpoint and write reports under `evidence/` |
+
+Start the integration stack before running comparisons, E2E or benchmarks. Review generated reports before sharing them.
 
 ## Comparison and audit checks
 
-1. Load `data/cases.yaml` once. For each case, send the same input to `POST /v1/decisions` with `opa`, `cedar`, and `keycloak` in turn. Only the engine field changes.
+These are acceptance criteria for review. Verify correlation separately from the runner summary.
+
+1. Load `data/cases.yaml` once. For each case, send the same input to `POST /authorize` with `opa`, `cedar`, and `keycloak` in turn. Only the engine field changes.
 2. Record the case ID, engine, expected decision, actual outcome, safe reason or error, and request ID. Check that each case and engine pair has exactly one result. The baseline requires 45 valid decisions.
 3. Compare each decision with the expected value and check agreement across all three services. Report mismatches, errors, and missing results separately. Return a nonzero exit status for any failed or incomplete run.
 4. Match each request ID to exactly one audit record. Check the required fields and verify that denial reasons contain no other users' details. Review all exported evidence for sensitive data.

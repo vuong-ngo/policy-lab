@@ -1,5 +1,7 @@
 # Verify the DACN source inventory
 
+This document preserves the planning baseline. See [migration results](results.md) to verify the completed move and subsequent configuration changes.
+
 [Migration plan](migration-plan.md) · [Inventory](path-mapping.csv) · [Security guide](../../SECURITY.md)
 
 ## Baseline

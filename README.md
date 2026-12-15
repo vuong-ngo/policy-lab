@@ -1,30 +1,26 @@
 # Policy Lab
 
-Policy Lab compares fine-grained access decisions for syllabus editing in CTDT and course access in Moodle. The target design connects both applications to one Decision API with separate OPA, Cedar and Keycloak adapters.
+Policy Lab compares OPA, Cedar and Keycloak decisions for syllabus management in CTDT and course access in Moodle. Both clients use the [Decision API](services/decision-api/README.md). PostgreSQL supplies application data. [Policies](policies/README.md) and [test cases](data/cases.yaml) live in separate directories.
 
-**Current stage · Scaffold and migration review** — This checkout contains client guides, service designs, synthetic fixtures and static checks. The DACN application, its Git history and runtime verification are still pending.
+The local migration preserves the original DACN history. See the [migration results](docs/migration/results.md) for file checks, publication risks and outstanding runtime tests. The original history contains credentials and raw audit data. Keep local copies private and review exposure before publishing.
 
-## Review the scaffold
+## Start locally
 
-| Available now | Planned implementation |
-|---|---|
-| [CTDT](apps/ctdt/README.md) and [Moodle](apps/moodle/README.md) sample requests | Client integration and enforcement |
-| [Decision API contract](services/decision-api/README.md) | Running API, adapters and audit writer |
-| [OPA](services/opa/README.md), [Cedar](services/cedar/README.md) and [Keycloak](services/keycloak/README.md) guides | Executable policies and provisioning |
-| [Synthetic data](data/README.md) and [15 baseline cases](data/cases.yaml) | Verified cross-engine decisions |
-| [Configuration](docs/configuration.md) and [Makefile](Makefile) | Verified image builds and deployment |
+From the repository root, use Python 3, Make, Bash and Docker Compose with support for `!override`. The first command works without a Docker daemon. Startup requires Docker and access to the build dependencies.
 
-Run `make check` from the repository root with Python 3, Make and Docker Compose. The command checks three Compose selections and five JSON files without starting services. See [architecture](docs/architecture/README.md), [requirements](docs/srs-policy-lab.md) and [initialization](docs/initialization.md) for the review scope.
+```bash
+make check
+make init
+make integration
+make run-cases
+```
 
-## Plan the migration
+Use `make apps` to include [CTDT](apps/ctdt/README.md) and [Moodle](apps/moodle/README.md). Use `make down` to stop both stacks and retain volumes. See [configuration](docs/configuration.md) for ports, credentials and sample requests.
 
-| To review | Open |
-|---|---|
-| Where components belong | [Project structure](docs/project-structure.md) |
-| Import order, ownership and path conflicts | [Migration plan](docs/migration/migration-plan.md) |
-| Source paths, destinations and file hashes | [135-file inventory](docs/migration/path-mapping.csv) |
-| How to reproduce the checks | [Source integrity](docs/migration/source-integrity.md) |
-| How to contribute | [Contribution guide](CONTRIBUTING.md) · [GitHub rules](docs/rules/github-rules.md) |
-| What stays private | [Security guide](SECURITY.md) |
+## Work on the project
 
-[INIT-02](https://github.com/vuong-ngo/policy-lab/issues/2) tracks the first shared baseline. Keep the existing [Policy Lab license](LICENSE). The migration plan reserves a separate location for the DACN license.
+- [Architecture](docs/architecture/README.md) and [directory guide](docs/project-structure.md)
+- [Requirements](docs/srs-policy-lab.md), [initialization checklist](docs/initialization.md) and [shared data](data/README.md)
+- [Verification and benchmarks](tools/README.md) and [source inventory](docs/migration/path-mapping.csv)
+- [Contribution guide](CONTRIBUTING.md), [GitHub rules](docs/rules/github-rules.md) and [security](SECURITY.md)
+- [Policy Lab license](LICENSE) and [original DACN license](docs/licenses/DACN/LICENSE)

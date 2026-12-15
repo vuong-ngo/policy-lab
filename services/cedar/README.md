@@ -1,6 +1,6 @@
 # Cedar authorization service
 
-> **[Initialization](../../docs/initialization.md)** · The entity fixture and planned mount paths are available. Policies, an evaluator, a container build, and the adapter are pending.
+> Run `make test-cedar` from the project root. See [migration results](../../docs/migration/results.md) for the original test failures.
 
 [Architecture](../../docs/architecture/README.md) · [Shared data](../../data/README.md) · [Decision API](../decision-api/README.md)
 
@@ -15,11 +15,11 @@ Implement both business problems in Cedar. A thin HTTP service invokes the Cedar
 | `policies/cedar/policies.cedar` | Syllabus and course grants, plus explicit prohibitions if needed |
 | `data/cedar/cedar_entities.json` | User, syllabus, and course entities derived from shared data |
 | `services/cedar/` | HTTP evaluation service, dependencies, startup, and integration tests |
-| `services/decision-api/app/engines/cedar.py` | Translate the request and normalize the result |
+| `services/decision-api/app/engines/engine_cedar.py` | Translate the request and normalize the result |
 
 ## Proposed integration
 
-The HTTP evaluator is a planned lab component. The integration and apps profiles expect a local Dockerfile here. Read the mounted paths from `CEDAR_ENTITIES` and `CEDAR_POLICIES` and listen on port 8000. Select an evaluator, document its version, and verify policy and entity loading during startup.
+The Rust evaluator listens on port 8182 in Compose. It reads `CEDAR_SCHEMA_PATH`, `CEDAR_POLICIES_PATH` and `CEDAR_DATA_PATH`. The service exposes `GET /health` and `POST /v1/authorize`. Run `cargo run --locked --manifest-path services/cedar/Cargo.toml -- --check` from the project root to check startup inputs.
 
 Use the following mapping for the internal evaluation call. The public route remains the shared Decision API route.
 

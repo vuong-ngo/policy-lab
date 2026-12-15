@@ -4,9 +4,7 @@
 
 ## Current snapshot
 
-The [project structure](../project-structure.md) describes the intended layout. This scaffold includes two sample clients, four service guides, synthetic data, Compose configuration, static checks and the [DACN migration plan](../migration/migration-plan.md). The source applications and the final evidence are pending.
-
-Git omits empty directories. The [GitHub tracker](https://github.com/vuong-ngo/policy-lab/issues) holds the initialization assignments. The [path inventory](../migration/path-mapping.csv) records where original DACN files would go after review.
+The [project structure](../project-structure.md) separates clients, runtime services, policy definitions, shared fixtures and runners. See the [migration results](../migration/results.md) for the imported history and file checks.
 
 ## Placement rules
 
@@ -16,7 +14,7 @@ Git omits empty directories. The [GitHub tracker](https://github.com/vuong-ngo/p
 | A business rule | `policies/<service>/` | `policies/opa/policy.rego`, `policies/cedar/policies.cedar`, `policies/keycloak/` |
 | Service startup or provisioning | `services/<service>/` | A script that applies Keycloak permissions or the Cedar HTTP wrapper |
 | Service-specific integration test | `services/<service>/tests/` | Verify that the Cedar evaluator loads its entities |
-| Protocol conversion | `services/decision-api/app/engines/` | `keycloak.py` converts the shared request to a permission check |
+| Protocol conversion | `services/decision-api/app/engines/` | `engine_keycloak.py` converts the shared request to a permission check |
 | Cross-service acceptance case | `data/cases.yaml` | LM06 exercises course editing in all three services |
 | Test output for review | `evidence/FR-xx/` | `evidence/FR-06/comparison.md` |
 | GitHub workflow conventions | `docs/rules/` | [docs/rules/github-rules.md](../rules/github-rules.md) |

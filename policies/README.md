@@ -1,6 +1,6 @@
 # Authorization policies
 
-> **[Initialization](../docs/initialization.md)** · This directory currently documents where the three policy implementations will go. No executable policy is included.
+> The original OPA and Cedar rules are loaded from this tree. [Local initialization](../docs/configuration.md) adds the Keycloak authorization settings to a private realm import.
 
 Keep both business domains in each implementation. The sample clients supply the same typed resource and action through the [Decision API](../services/decision-api/README.md).
 

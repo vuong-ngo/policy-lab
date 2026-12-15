@@ -1,5 +1,7 @@
 # Migration from DACN to Policy Lab
 
+This document preserves the planning baseline. See [migration results](results.md) to verify the completed move and subsequent configuration changes.
+
 [Project home](../../README.md) · [Target structure](../project-structure.md) · [Inventory](path-mapping.csv) · [Verification](source-integrity.md)
 
 **Decision requested in INIT-02.** Agree on a target path and a responsible reviewer for each source file before importing the history. No source code or Git objects from DACN are included in this planning change.

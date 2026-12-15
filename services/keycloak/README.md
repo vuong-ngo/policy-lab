@@ -1,6 +1,6 @@
 # Keycloak Authorization Services
 
-> **[Initialization](../../docs/initialization.md)** · A credential-free realm fixture is available. Resource permissions, provisioning, the adapter, and integration tests are pending.
+> Run `make init` to assemble a private realm from [shared data](../../data/keycloak/realm-k6-lab.json) and [permissions](../../policies/keycloak/authorization.json). Run `make sync` against a running integration stack to synchronize assignments.
 
 [Architecture](../../docs/architecture/README.md) · [Shared data](../../data/README.md) · [Decision API](../decision-api/README.md)
 
@@ -15,11 +15,11 @@ Implement both business problems in a dedicated lab realm. Use Keycloak's resour
 | `data/keycloak/realm-k6-lab.json` | Synthetic realm, lab identities, roles, and client bootstrap |
 | `policies/keycloak/` | Resource definitions, scopes, policies, and permission mappings |
 | `services/keycloak/` | Repeatable provisioning, readiness checks, and integration tests |
-| `services/decision-api/app/engines/keycloak.py` | Resolve lab identity and request an authorization decision |
+| `services/decision-api/app/engines/engine_keycloak.py` | Resolve lab identity and request an authorization decision |
 
 ## Proposed integration
 
-1. Provision realm `k6-lab` and authorization client `k6-decision-api`. The checked-in realm enables authorization on the client and omits credentials. Follow [local provisioning](../../docs/configuration.md) before testing identities. Provision the business permissions separately.
+1. Provision realm `k6-lab` and authorization client `k6-decision-api`. The checked-in realm enables authorization on the client and omits credentials. Follow [local provisioning](../../docs/configuration.md) before testing identities. The generated import includes the business permissions.
 2. Map each syllabus and course to a distinct resource. Record the mapping from the shared resource type and ID to the native resource ID. Define `view` and `edit` scopes.
 3. Model department membership, active enrollment, and instructor assignments from the shared fixtures. Bind the resulting policies to the appropriate resource and scope. Verify that no broad grant bypasses these checks.
 4. Evaluate as the requested lab user. Keep provisioning credentials separate from the subject's authorization context. Never substitute an administrator for an unresolved user.
