@@ -25,7 +25,7 @@ class EngineCedar:
         self.policies_path = policies_path or os.getenv(
             "CEDAR_POLICIES_PATH", "/app/policies/cedar/policies.cedar"
         )
-        self.cedar_url = (cedar_url or os.getenv("CEDAR_URL", "http://cedar-service:8182")).rstrip("/")
+        self.cedar_url = (cedar_url or os.getenv("CEDAR_URL", "http://cedar:8182")).rstrip("/")
         self.backend = (backend or os.getenv("CEDAR_BACKEND", "http")).strip().lower()
         self.client = httpx.Client(timeout=5.0)
         self.policies_str = ""

@@ -1,0 +1,38 @@
+"""Check the integrated stack without starting Docker containers."""
+import json
+from pathlib import Path
+import subprocess
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def compose(*args):
+    return json.loads(subprocess.check_output(
+        ["docker", "compose", *args, "config", "--format", "json"], cwd=ROOT))
+
+
+class ComposeTests(unittest.TestCase):
+    def test_separate_network_and_public_ports(self):
+        main = compose("--env-file", ".env.example", "--profile", "*")
+        lms = compose("-p", "policy-lab-moodle", "--env-file", "apps/moodle/.env.example",
+                      "-f", "apps/moodle/docker-compose.yml", "-f", "apps/moodle/docker-compose.dacn.yml")
+        self.assertEqual(main["name"], "policy-lab")
+        self.assertEqual(lms["networks"]["default"]["name"], main["networks"]["default"]["name"])
+        self.assertTrue(lms["networks"]["default"]["external"])
+        self.assertEqual(lms["services"]["moodle"]["environment"]["K6_API_URL"], "http://decision-api:8000")
+        expected = {"ctdt": "8082", "keycloak": "8080", "opa": "8181", "cedar": "8282",
+                    "decision-api": "8000", "gateway": "8081"}
+        services = {**main["services"], **lms["services"]}
+        ports = {name: str(p["published"]) for name, svc in services.items() for p in svc.get("ports", [])}
+        self.assertEqual(ports, expected)
+        self.assertEqual(lms["services"]["gateway"]["ports"][0]["host_ip"], "127.0.0.1")
+
+    def test_runner_can_only_read_audit_and_cases(self):
+        services = compose("--env-file", ".env.example", "--profile", "*")["services"]
+        volumes = {m["target"]: m for m in services["runner"]["volumes"]}
+        self.assertTrue(volumes["/app/data"]["read_only"])
+        self.assertTrue(volumes["/app/logs"]["read_only"])
+        self.assertFalse(volumes["/app/evidence"].get("read_only", False))
+        self.assertNotIn("/app/data", [m["target"] for m in services["decision-api"]["volumes"]])
+        self.assertNotIn("KEYCLOAK_ADMIN_PASSWORD", services["runner"]["environment"])

@@ -1,23 +1,18 @@
-FROM python:3.12-slim
-
+FROM python:3.12-slim AS base
 WORKDIR /app
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY requirements.txt .
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app:/app/services/decision-api
+COPY services/decision-api/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
+COPY services/decision-api/app/ services/decision-api/app/
+COPY services/keycloak/ services/keycloak/
 
-RUN mkdir -p /app/data /app/policies /app/evidence /app/logs /app/scripts /app/db /app/tests
+FROM base AS verification
+COPY pytest.ini ./
+COPY services/decision-api/tests/ services/decision-api/tests/
+COPY services/postgres/ services/postgres/
+COPY tools/runner/ tools/runner/
+COPY apps/ctdt/src/ apps/ctdt/src/
 
-COPY api/ /app/api/
-COPY runner/ /app/runner/
-COPY scripts/ /app/scripts/
-COPY db/ /app/db/
-COPY tests/ /app/tests/
-
-ENV PYTHONUNBUFFERED=1
+FROM base AS runtime
 EXPOSE 8000
-
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

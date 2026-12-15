@@ -42,7 +42,7 @@ def _facts_from_seed(data: dict, subject: str, rtype: str, rid: str) -> dict:
             "noi_dung": c.get("noi_dung", ""),
             "instructors": c.get("instructors", []),
             "enrolled": c.get("enrolled", []),
-            "cancelled": c.get("cancelled", []),
+            "cancelled": c.get("unenrolled", []),
         }
     return {"user": user_fact, "resource": res_fact}
 

@@ -1,52 +1,79 @@
 .DEFAULT_GOAL := help
-.PHONY: help config check lint test up integration apps down run-cases bench clean
+.PHONY: help init config check lint test test-moodle test-api test-cedar up integration ctdt apps down run-cases extended e2e bench sync clean
 
 PYTHON ?= python3
 COMPOSE := docker compose
+RUNNER := $(COMPOSE) --profile tools run --rm --no-deps --build -T runner python -m
 
 help:
-	@echo "check        Validate Compose profiles and JSON inputs"
-	@echo "up           Start the OPA and Keycloak baseline"
-	@echo "integration  Start all engines and the Decision API (requires builds)"
-	@echo "apps         Start the integration stack and both samples (requires builds)"
-	@echo "down         Stop all profiles"
-	@echo "run-cases    Compare decisions once the runner is implemented"
-	@echo "bench        Measure latency once the benchmark is implemented"
+	@echo "init          Generate local credentials and the Keycloak import"
+	@echo "check         Check fixtures, Compose and Moodle without starting services"
+	@echo "up            Start Keycloak and OPA"
+	@echo "integration   Start all engines, PostgreSQL and the Decision API"
+	@echo "ctdt / apps   Add CTDT only or both CTDT and Moodle"
+	@echo "run-cases / extended / e2e / bench / sync   Use a running integration stack"
+	@echo "test          Run host checks, Cedar tests and Python tests in Docker"
+	@echo "down          Stop both stacks and keep their volumes"
+
+init:
+	$(PYTHON) tools/configure.py
 
 config:
 	$(COMPOSE) config --quiet
 	$(COMPOSE) --profile integration config --quiet
 	$(COMPOSE) --profile apps config --quiet
+	$(COMPOSE) --profile tools config --quiet
+	bash tools/moodle.sh config
 
-check: config
-	@set -e; for file in data/data.json data/cedar/cedar_entities.json data/keycloak/realm-k6-lab.json apps/moodle/request.json apps/ctdt/request.json; do \
-		$(PYTHON) -m json.tool "$$file" >/dev/null; \
-	done
-	@echo "Compose profiles and JSON syntax checked."
+check: config test-moodle
+	$(PYTHON) -B -m unittest discover -s tools/tests -v
+	$(PYTHON) -B tools/check.py
 
 lint: check
 
-test: check
-	@test -d services/decision-api/tests && find services/decision-api/tests -name 'test_*.py' | grep -q . || { echo "No Decision API tests available yet."; exit 1; }
-	$(PYTHON) -m unittest discover -s services/decision-api/tests
+test-moodle:
+	$(PYTHON) -B -m unittest discover -s apps/moodle/tests -v
 
-up: check
-	$(COMPOSE) up -d
+test-cedar:
+	cargo test --locked --manifest-path services/cedar/Cargo.toml
 
-integration apps: check
-	@for service in services/cedar services/decision-api $(if $(filter apps,$@),apps/moodle apps/ctdt); do \
-		test -f "$$service/Dockerfile" || { echo "Missing $$service/Dockerfile. See docs/configuration.md."; exit 1; }; \
-	done
-	$(COMPOSE) --profile $@ up -d --build
+test-api: init
+	$(RUNNER) pytest -q -p no:cacheprovider services/decision-api/tests
+
+test: check test-cedar test-api
+
+up: init
+	$(COMPOSE) up -d --wait
+
+integration: init
+	$(COMPOSE) --profile integration up -d --build --wait
+
+ctdt: init
+	$(COMPOSE) --profile apps up -d --build --wait
+
+apps: ctdt
+	bash tools/moodle.sh configure
+	bash tools/moodle.sh up
+	bash tools/moodle.sh seed
 
 down:
+	@if test -f apps/moodle/.env && test -f .runtime/moodle.env; then bash tools/moodle.sh down; fi
 	$(COMPOSE) --profile '*' down
 
 run-cases:
-	$(PYTHON) tools/run_cases.py
+	$(RUNNER) tools.runner.run_cases
+
+extended:
+	$(RUNNER) tools.runner.run_cases --include-extended
+
+e2e:
+	$(RUNNER) tools.runner.run_e2e
 
 bench:
-	$(PYTHON) tools/bench.py
+	$(RUNNER) tools.runner.benchmark
+
+sync:
+	$(COMPOSE) --profile integration exec -T decision-api python -m services.keycloak.sync_keycloak
 
 clean:
 	find apps services tools -type d -name __pycache__ -prune -exec rm -rf {} +

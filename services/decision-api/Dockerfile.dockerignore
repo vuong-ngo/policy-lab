@@ -1,0 +1,11 @@
+**
+!pytest.ini
+!services/decision-api/app/*.py
+!services/decision-api/app/**/*.py
+!services/decision-api/tests/*.py
+!services/decision-api/requirements.txt
+!services/keycloak/*.py
+!services/postgres/*.sql
+!services/postgres/**/*.sql
+!tools/runner/*.py
+!apps/ctdt/src/**
