@@ -1,149 +1,94 @@
-import React, { useMemo, useState } from 'react';
-import { RefreshCw, ScrollText, Search } from 'lucide-react';
-import Badge from './ui/Badge';
-import EmptyState from './ui/EmptyState';
+import React, { useState } from 'react';
+import { RefreshCw, ScrollText } from 'lucide-react';
 
-export default function LogsTab({ logs, refreshing, onRefresh }) {
+export default function LogsTab({ logs, onRefresh }) {
   const [filterEngine, setFilterEngine] = useState('all');
   const [filterDecision, setFilterDecision] = useState('all');
-  const [query, setQuery] = useState('');
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return logs.filter((item) => {
-      if (filterEngine !== 'all' && item.engine !== filterEngine) return false;
-      if (filterDecision !== 'all' && item.decision !== filterDecision) return false;
-      if (q) {
-        const hay = `${item.subject} ${item.resource_id} ${item.action} ${item.reason}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [logs, filterEngine, filterDecision, query]);
+  const filtered = logs.filter((item) => {
+    if (filterEngine !== 'all' && item.engine !== filterEngine) return false;
+    if (filterDecision !== 'all' && item.decision !== filterDecision) return false;
+    return true;
+  });
 
   return (
-    <section className="card">
+    <div className="card">
       <div className="card-header">
-        <div>
-          <h3 className="card-title">
-            <ScrollText size={18} /> Nhật ký quyết định phân quyền
-            <Badge variant="neutral">{filtered.length}</Badge>
-          </h3>
-          <p className="card-subtitle">
-            Bản ghi thao tác từ ứng dụng (<code>source = app</code>) trong <code>decision_log</code>,
-            tách riêng <code>list_filter</code> và <code>runner</code>.
-          </p>
-        </div>
-
-        <div className="row-wrap">
-          <div className="search-wrap">
-            <Search size={15} />
-            <input
-              className="input"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm chủ thể, tài nguyên, lý do..."
-            />
-          </div>
-
-          <select
-            className="select-ctrl select-ctrl-auto"
-            value={filterEngine}
-            onChange={(e) => setFilterEngine(e.target.value)}
-            aria-label="Lọc theo engine"
-          >
+        <h3><ScrollText size={18} /> Nhật ký quyết định phân quyền (IF-05 / FR-07)</h3>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <select className="ctrl" style={{ width: 'auto' }} value={filterEngine} onChange={(e) => setFilterEngine(e.target.value)}>
             <option value="all">Tất cả engine</option>
             <option value="opa">OPA</option>
             <option value="cedar">Cedar</option>
             <option value="keycloak">Keycloak</option>
           </select>
-
-          <select
-            className="select-ctrl select-ctrl-auto"
-            value={filterDecision}
-            onChange={(e) => setFilterDecision(e.target.value)}
-            aria-label="Lọc theo kết quả"
-          >
+          <select className="ctrl" style={{ width: 'auto' }} value={filterDecision} onChange={(e) => setFilterDecision(e.target.value)}>
             <option value="all">Mọi kết quả</option>
             <option value="allow">Allow</option>
             <option value="deny">Deny</option>
           </select>
-
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={onRefresh}
-            disabled={refreshing}
-          >
-            <RefreshCw size={14} className={refreshing ? 'spin' : ''} /> Làm mới
+          <button className="btn btn-outline" onClick={onRefresh}>
+            <RefreshCw size={14} /> Làm mới
           </button>
         </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <EmptyState
-          icon={ScrollText}
-          title="Không tìm thấy bản ghi phù hợp"
-          description="Thử xóa từ khóa lọc hoặc thực hiện một thao tác xem/sửa ở tab Đề cương / Môn học."
-        />
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
+      <p style={{ fontSize: 13, color: '#475569', marginTop: 0 }}>
+        Hiển thị <strong>{filtered.length}</strong> bản ghi thao tác từ ứng dụng (<code>source = app</code>) trong bảng <code>decision_log</code>. Các lượt chạy <code>runner</code> và lọc danh sách (<code>list_filter</code>) vẫn được lưu trong DB để đối chiếu nhưng tách khỏi màn hình này.
+      </p>
+
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời điểm</th>
+              <th>Chủ thể</th>
+              <th>Action</th>
+              <th>Tài nguyên</th>
+              <th>Kết quả</th>
+              <th>Lý do (NFR-04)</th>
+              <th>Engine</th>
+              <th>Engine (A)</th>
+              <th>Core (B)</th>
+              <th>Request (C)</th>
+              <th>Nguồn</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
               <tr>
-                <th>Thời điểm</th>
-                <th>Chủ thể</th>
-                <th>Thao tác</th>
-                <th>Tài nguyên</th>
-                <th>Kết quả</th>
-                <th>Lý do (NFR-04)</th>
-                <th>Engine</th>
-                <th>Engine (A)</th>
-                <th>Core (B)</th>
-                <th>Request (C)</th>
+                <td colSpan={11} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>
+                  Chưa có bản ghi nhật ký nào khớp bộ lọc.
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {filtered.map((row) => (
+            ) : (
+              filtered.map((row) => (
                 <tr key={row.id}>
-                  <td className="text-xs text-muted tabular" style={{ whiteSpace: 'nowrap' }}>
-                    {row.ts ? new Date(row.ts).toLocaleString('vi-VN') : '—'}
+                  <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>
+                    {row.ts ? new Date(row.ts).toLocaleString('vi-VN') : '-'}
                   </td>
-                  <td>
-                    <code>{row.subject}</code>
-                  </td>
-                  <td>
-                    <code>{row.action}</code>
-                  </td>
+                  <td><code>{row.subject}</code></td>
+                  <td><code>{row.action}</code></td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <code>
-                      {row.resource_type}:{row.resource_id}
-                    </code>
+                    <code>{row.resource_type}:{row.resource_id}</code>
                   </td>
                   <td>
-                    <Badge variant={row.decision === 'allow' ? 'allow' : 'deny'}>
-                      {row.decision.toUpperCase()}
-                    </Badge>
+                    <span className={`badge ${row.decision === 'allow' ? 'badge-allow' : 'badge-deny'}`}>
+                      {row.decision}
+                    </span>
                   </td>
-                  <td className="text-secondary">{row.reason}</td>
-                  <td>
-                    <Badge variant={row.engine}>{row.engine.toUpperCase()}</Badge>
-                  </td>
-                  <td className="tabular text-xs" style={{ whiteSpace: 'nowrap' }}>
-                    {row.latency_ms?.toFixed(3)} ms
-                  </td>
-                  <td className="tabular text-xs text-muted" style={{ whiteSpace: 'nowrap' }}>
-                    {row.end_to_end_ms != null ? `${row.end_to_end_ms.toFixed(3)} ms` : '—'}
-                  </td>
-                  <td className="tabular text-xs text-muted" style={{ whiteSpace: 'nowrap' }}>
-                    {row.request_total_ms != null ? `${row.request_total_ms.toFixed(3)} ms` : '—'}
-                  </td>
+                  <td>{row.reason}</td>
+                  <td><span className="badge badge-info">{row.engine.toUpperCase()}</span></td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{row.latency_ms?.toFixed(3)} ms</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{row.end_to_end_ms != null ? `${row.end_to_end_ms.toFixed(3)} ms` : '-'}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{row.request_total_ms != null ? `${row.request_total_ms.toFixed(3)} ms` : '-'}</td>
+                  <td><code>{row.source}</code></td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

@@ -6,7 +6,6 @@ export function getAppConfig() {
     keycloakUrl: cfg.KEYCLOAK_PUBLIC_URL || 'http://localhost:8080',
     realm: cfg.KEYCLOAK_REALM || 'k6-lab',
     clientId: cfg.KEYCLOAK_FE_CLIENT_ID || 'k6-demo-app',
-    moodleUrl: cfg.MOODLE_URL || import.meta.env.VITE_MOODLE_URL || 'http://localhost:8081',
     labMode: cfg.LAB_MODE !== undefined ? Boolean(cfg.LAB_MODE) : true,
   };
 }
