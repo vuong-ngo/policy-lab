@@ -1,6 +1,14 @@
 {
   "realm": "k6-lab",
+  "displayName": "Cổng Xác thực Học vụ",
   "enabled": true,
+  "loginTheme": "k6-portal",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "vi",
+    "en"
+  ],
+  "defaultLocale": "vi",
   "roles": {
     "realm": [
       {
