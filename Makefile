@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help init config check lint test test-moodle test-api test-cedar up integration ctdt apps down run-cases extended e2e bench sync clean
+.PHONY: help init config check lint test test-moodle test-api test-cedar up integration ctdt moodle apps both down run-cases extended e2e bench sync verify-live clean
 
 PYTHON ?= python3
 COMPOSE := docker compose
@@ -10,8 +10,10 @@ help:
 	@echo "check         Check fixtures, Compose and Moodle without starting services"
 	@echo "up            Start Keycloak and OPA"
 	@echo "integration   Start all engines, PostgreSQL and the Decision API"
-	@echo "ctdt / apps   Add CTDT only or both CTDT and Moodle"
-	@echo "run-cases / extended / e2e / bench / sync   Use a running integration stack"
+	@echo "ctdt          Start integration stack with CTDT only"
+	@echo "moodle        Start integration stack with Moodle only"
+	@echo "apps / both   Start integration stack with both CTDT and Moodle"
+	@echo "run-cases / extended / e2e / bench / sync / verify-live   Use a running stack"
 	@echo "test          Run host checks, Cedar tests and Python tests in Docker"
 	@echo "down          Stop both stacks and keep their volumes"
 
@@ -48,13 +50,22 @@ up: init
 integration: init
 	$(COMPOSE) --profile integration up -d --build --wait
 
-ctdt: init
-	$(COMPOSE) --profile apps up -d --build --wait
-
-apps: ctdt
+define start_moodle
 	bash tools/moodle.sh configure
 	bash tools/moodle.sh up
 	bash tools/moodle.sh seed
+endef
+
+ctdt: init
+	$(COMPOSE) --profile apps up -d --build --wait
+
+moodle: integration
+	$(start_moodle)
+
+apps: ctdt
+	$(start_moodle)
+
+both: apps
 
 down:
 	@if test -f apps/moodle/.env && test -f .runtime/moodle.env; then bash tools/moodle.sh down; fi
@@ -74,6 +85,9 @@ bench:
 
 sync:
 	$(COMPOSE) --profile integration exec -T decision-api python -m services.keycloak.sync_keycloak
+
+verify-live:
+	$(PYTHON) -B tools/ci/verify_live_stack.py
 
 clean:
 	find apps services tools -type d -name __pycache__ -prune -exec rm -rf {} +

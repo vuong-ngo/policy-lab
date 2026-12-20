@@ -19,8 +19,9 @@ The Keycloak administrator uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PA
 |---|---|
 | `make up` | OPA and Keycloak |
 | `make integration` | Adds PostgreSQL, Cedar and the Decision API |
-| `make ctdt` | Integration stack with CTDT |
-| `make apps` | CTDT stack plus Moodle configuration, startup and seed |
+| `make ctdt` | Integration stack with CTDT only |
+| `make moodle` | Integration stack with Moodle only (configure, startup and seed) |
+| `make apps` / `make both` | Integration stack with both CTDT and Moodle |
 | `make down` | Stop both projects and keep volumes |
 
 Moodle uses its own Compose project and connects to `policy-lab_default`. See `bash tools/moodle.sh ps` for status. The Decision API writes to `.runtime/logs/`. The runner reads fixtures and logs and writes reports under `evidence/`.
