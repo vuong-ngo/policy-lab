@@ -1,17 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  ShieldCheck,
   LayoutDashboard,
   BookOpen,
   GraduationCap,
   ScrollText,
   Gauge,
   KeyRound,
-  LogOut,
-  User,
+  Loader2,
 } from 'lucide-react';
-import { getAppConfig, initKeycloak, keycloak } from './auth/keycloak';
-import { apiRequest } from './api/client';
+import { usePolicyLab } from './hooks/usePolicyLab';
+import AppShell from './components/layout/AppShell';
 import LoginView from './components/LoginView';
 import OverviewTab from './components/OverviewTab';
 import ResourcesTab from './components/ResourcesTab';
@@ -20,273 +18,161 @@ import BenchmarkTab from './components/BenchmarkTab';
 import LabAdminTab from './components/LabAdminTab';
 
 export default function App() {
-  const { labMode } = getAppConfig();
-  const [authReady, setAuthReady] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
-  const [authError, setAuthError] = useState('');
+  const lab = usePolicyLab();
   const [activeTab, setActiveTab] = useState('overview');
-  const [engine, setEngine] = useState('opa');
 
-  const [profile, setProfile] = useState(null);
-  const [syllabi, setSyllabi] = useState([]);
-  const [courses, setCourses] = useState([]);
-  const [catalog, setCatalog] = useState({ syllabi: [], courses: [] });
-  const [logs, setLogs] = useState([]);
-  const [benchmarks, setBenchmarks] = useState([]);
+  const navGroups = useMemo(() => {
+    const groups = [
+      {
+        label: 'Không gian học thuật',
+        items: [
+          {
+            id: 'overview',
+            label: 'Tổng quan',
+            subtitle: 'Bảng điều khiển quyền truy cập và hướng dẫn kiểm chứng SRS',
+            icon: LayoutDashboard,
+          },
+          {
+            id: 'syllabi',
+            label: 'Đề cương (CTĐT)',
+            subtitle: 'Quản lý đề cương học phần theo Khoa quản lý và kiểm thử PEP',
+            icon: BookOpen,
+            count: lab.syllabi.length,
+          },
+          {
+            id: 'courses',
+            label: 'Môn học (LMS)',
+            subtitle: 'Danh mục khóa học được ghi danh active hoặc phân công giảng dạy',
+            icon: GraduationCap,
+            count: lab.courses.length,
+          },
+        ],
+      },
+      {
+        label: 'Giám sát & Đo lường',
+        items: [
+          {
+            id: 'logs',
+            label: 'Nhật ký quyết định',
+            subtitle: 'Theo dõi sự kiện thẩm định quyền (IF-05 / FR-07) với 3 mốc độ trễ',
+            icon: ScrollText,
+            count: lab.logs.length,
+          },
+          {
+            id: 'benchmark',
+            label: 'Hiệu năng P95',
+            subtitle: 'So sánh độ trễ P50 / P90 / P95 giữa OPA, Cedar và Keycloak (FR-08)',
+            icon: Gauge,
+          },
+        ],
+      },
+    ];
 
-  const handleUnauthorized = useCallback(() => {
-    setAuthenticated(false);
-    setAuthError('Phiên đăng nhập không hợp lệ hoặc đã hết hạn (401). Vui lòng đăng nhập lại.');
-  }, []);
-
-  const loadAllData = useCallback(async (selectedEngine) => {
-    try {
-      const [meRes, sylRes, crsRes, logRes, benchRes] = await Promise.all([
-        apiRequest('/api/me', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/syllabi', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/courses', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/logs?source=app&limit=100', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/benchmark', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-      ]);
-      setProfile(meRes);
-      setSyllabi(sylRes.items || []);
-      setCourses(crsRes.items || []);
-      setLogs(logRes.items || []);
-      setBenchmarks(benchRes.latest || []);
-
-      if (labMode) {
-        const [catRes, engRes] = await Promise.all([
-          apiRequest('/api/lab/catalog', {
-            engine: selectedEngine,
-            onUnauthorized: handleUnauthorized,
-          }),
-          apiRequest('/api/lab/engine', {
-            engine: selectedEngine,
-            onUnauthorized: handleUnauthorized,
-          }),
-        ]);
-        setCatalog(catRes);
-        if (engRes?.engine && engRes.engine !== selectedEngine) {
-          setEngine(engRes.engine);
-        }
-      }
-    } catch (err) {
-      if (err.status !== 401) {
-        console.error('Error loading dashboard data:', err);
-      }
-    }
-  }, [handleUnauthorized, labMode]);
-
-  useEffect(() => {
-    initKeycloak()
-      .then((auth) => {
-        setAuthenticated(Boolean(auth));
-        setAuthReady(true);
-      })
-      .catch((err) => {
-        setAuthError(`Không thể kết nối Keycloak OIDC: ${err?.message || 'kiểm tra container keycloak'}`);
-        setAuthReady(true);
+    if (lab.labMode) {
+      groups.push({
+        label: 'Điều phối Lab',
+        items: [
+          {
+            id: 'lab',
+            label: 'Quản trị ghi danh',
+            subtitle: 'Cập nhật ghi danh PostgreSQL và đồng bộ tức thì sang 3 Policy Engine',
+            icon: KeyRound,
+          },
+        ],
       });
-  }, []);
-
-  useEffect(() => {
-    if (authenticated) {
-      loadAllData(engine);
     }
-  }, [authenticated, engine, loadAllData]);
 
-  if (!authReady) {
+    return groups;
+  }, [lab.syllabi.length, lab.courses.length, lab.logs.length, lab.labMode]);
+
+  if (!lab.authReady) {
     return (
       <div className="login-page">
-        <div className="card" style={{ textAlign: 'center', padding: 36 }}>
-          <p style={{ margin: 0, fontWeight: 600 }}>Đang khởi tạo phiên xác thực Keycloak OIDC...</p>
+        <div className="login-loading">
+          <Loader2 size={28} className="spin" style={{ color: 'var(--brand)' }} />
+          <strong>Đang kiểm tra phiên đăng nhập...</strong>
+          <span className="text-sm text-muted">Đang kết nối cổng xác thực học vụ</span>
         </div>
       </div>
     );
   }
 
-  if (!authenticated) {
-    return <LoginView authError={authError} />;
+  if (!lab.authenticated) {
+    return <LoginView authError={lab.authError} moodleUrl={lab.moodleUrl} />;
   }
 
-  const navItems = [
-    { id: 'overview', label: 'Trang chủ', icon: LayoutDashboard },
-    { id: 'syllabi', label: 'Đề cương (CTĐT)', icon: BookOpen },
-    { id: 'courses', label: 'Môn học (LMS)', icon: GraduationCap },
-    { id: 'logs', label: 'Nhật ký quyết định', icon: ScrollText },
-    { id: 'benchmark', label: 'Độ trễ P95', icon: Gauge },
-    ...(labMode ? [{ id: 'lab', label: 'Quản trị Lab', icon: KeyRound }] : []),
-  ];
-
-  const currentNav = navItems.find((n) => n.id === activeTab);
-  const canSwitchEngine =
-    profile?.role === 'giang_vien' || (profile?.jwt_roles || []).includes('giang_vien');
+  const allNavItems = navGroups.flatMap((g) => g.items);
+  const currentNav = allNavItems.find((item) => item.id === activeTab) || allNavItems[0];
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-icon">
-            <ShieldCheck size={20} />
-          </div>
-          <div>
-            <h1>K6 AuthZ Lab</h1>
-            <p>CTĐT · Keycloak · OPA · Cedar</p>
-          </div>
-        </div>
+    <AppShell
+      navGroups={navGroups}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      currentTitle={currentNav.label}
+      currentSubtitle={currentNav.subtitle}
+      labMode={lab.labMode}
+      moodleUrl={lab.moodleUrl}
+      engine={lab.engine}
+      canSwitchEngine={lab.canSwitchEngine}
+      switchingEngine={lab.switchingEngine}
+      onChangeEngine={lab.changeEngine}
+      profile={lab.profile}
+    >
+      {activeTab === 'overview' && (
+        <OverviewTab
+          profile={lab.profile}
+          syllabiCount={lab.syllabi.length}
+          coursesCount={lab.courses.length}
+          logs={lab.logs}
+          benchmarks={lab.benchmarks}
+          activeEngine={lab.engine}
+          onNavigate={setActiveTab}
+        />
+      )}
 
-        <nav className="nav-list">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                className={`nav-btn ${activeTab === item.id ? 'active' : ''}`}
-                onClick={() => setActiveTab(item.id)}
-              >
-                <Icon size={17} />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
+      {activeTab === 'syllabi' && (
+        <ResourcesTab
+          kind="syllabus"
+          title="Đề cương học phần"
+          items={lab.syllabi}
+          catalog={lab.catalog.syllabi || []}
+          activeEngine={lab.engine}
+          onUnauthorized={lab.handleUnauthorized}
+          onActionCompleted={lab.refreshAll}
+        />
+      )}
 
-        <div className="sidebar-footer">
-          <div>Realm: <code>k6-lab</code></div>
-          <div style={{ marginTop: 4 }}>Chế độ: {labMode ? 'Lab Demo' : 'Standard'}</div>
-        </div>
-      </aside>
+      {activeTab === 'courses' && (
+        <ResourcesTab
+          kind="course"
+          title="Môn học LMS"
+          items={lab.courses}
+          catalog={lab.catalog.courses || []}
+          activeEngine={lab.engine}
+          onUnauthorized={lab.handleUnauthorized}
+          onActionCompleted={lab.refreshAll}
+        />
+      )}
 
-      <div className="main-area">
-        <header className="topbar">
-          <div className="topbar-title">
-            <h2>{currentNav?.label}</h2>
-            <p>Hệ thống mẫu kiểm chứng phân quyền chi tiết qua Bearer JWT & Policy Enforcement Point</p>
-          </div>
+      {activeTab === 'logs' && (
+        <LogsTab logs={lab.logs} refreshing={lab.refreshing} onRefresh={lab.refreshAll} />
+      )}
 
-          <div className="topbar-controls">
-            {labMode && (
-              <div className="engine-box">
-                <label htmlFor="engine-select">Engine (X-Auth-Engine):</label>
-                <select
-                  id="engine-select"
-                  value={engine}
-                  disabled={!canSwitchEngine}
-                  title={
-                    canSwitchEngine
-                      ? 'Chọn engine phân quyền'
-                      : 'Chỉ giảng viên mới có quyền đổi engine'
-                  }
-                  onChange={async (e) => {
-                    if (!canSwitchEngine) return;
-                    const next = e.target.value;
-                    if (labMode) {
-                      try {
-                        await apiRequest('/api/lab/engine', {
-                          method: 'POST',
-                          body: { engine: next },
-                          onUnauthorized: handleUnauthorized,
-                        });
-                      } catch (err) {
-                        console.error('Error updating active engine:', err);
-                        return;
-                      }
-                    }
-                    setEngine(next);
-                  }}
-                >
-                  <option value="opa">OPA (Rego)</option>
-                  <option value="cedar">Cedar (Rust / HTTP)</option>
-                  <option value="keycloak">Keycloak (UMA)</option>
-                </select>
-              </div>
-            )}
+      {activeTab === 'benchmark' && (
+        <BenchmarkTab
+          benchmarks={lab.benchmarks}
+          refreshing={lab.refreshing}
+          onRefresh={lab.refreshAll}
+        />
+      )}
 
-            <a
-              className="btn btn-outline"
-              href={window.__APP_CONFIG__?.MOODLE_URL || import.meta.env.VITE_MOODLE_URL || 'http://localhost:8081'}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Mở Moodle LMS
-            </a>
-
-            <div className="user-pill">
-              <User size={15} />
-              <span>
-                <strong>{profile?.username || keycloak.tokenParsed?.preferred_username}</strong>
-                {profile?.khoa ? ` · Khoa ${profile.khoa}` : ''}
-              </span>
-            </div>
-
-            <button
-              className="btn btn-outline"
-              onClick={() => keycloak.logout({ redirectUri: window.location.origin })}
-            >
-              <LogOut size={15} /> Đăng xuất
-            </button>
-          </div>
-        </header>
-
-        <main className="content">
-          {activeTab === 'overview' && (
-            <OverviewTab
-              profile={profile}
-              syllabiCount={syllabi.length}
-              coursesCount={courses.length}
-              logs={logs}
-              benchmarks={benchmarks}
-              activeEngine={engine}
-              onNavigate={setActiveTab}
-            />
-          )}
-
-          {activeTab === 'syllabi' && (
-            <ResourcesTab
-              kind="syllabus"
-              title="Đề cương học phần"
-              items={syllabi}
-              catalog={catalog.syllabi || []}
-              activeEngine={engine}
-              onUnauthorized={handleUnauthorized}
-              onActionCompleted={() => loadAllData(engine)}
-            />
-          )}
-
-          {activeTab === 'courses' && (
-            <ResourcesTab
-              kind="course"
-              title="Môn học LMS"
-              items={courses}
-              catalog={catalog.courses || []}
-              activeEngine={engine}
-              onUnauthorized={handleUnauthorized}
-              onActionCompleted={() => loadAllData(engine)}
-            />
-          )}
-
-          {activeTab === 'logs' && (
-            <LogsTab
-              logs={logs}
-              onRefresh={() => loadAllData(engine)}
-            />
-          )}
-
-          {activeTab === 'benchmark' && (
-            <BenchmarkTab
-              benchmarks={benchmarks}
-              onRefresh={() => loadAllData(engine)}
-            />
-          )}
-
-          {activeTab === 'lab' && labMode && (
-            <LabAdminTab
-              onUnauthorized={handleUnauthorized}
-              onActionCompleted={() => loadAllData(engine)}
-            />
-          )}
-        </main>
-      </div>
-    </div>
+      {activeTab === 'lab' && lab.labMode && (
+        <LabAdminTab
+          onUnauthorized={lab.handleUnauthorized}
+          onActionCompleted={lab.refreshAll}
+        />
+      )}
+    </AppShell>
   );
 }

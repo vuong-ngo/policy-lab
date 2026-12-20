@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { KeyRound, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { KeyRound, RefreshCw, UserCheck, UserX } from 'lucide-react';
 import { apiRequest } from '../api/client';
+import Badge from './ui/Badge';
+import AlertBanner from './ui/AlertBanner';
+import EmptyState from './ui/EmptyState';
 
 export default function LabAdminTab({ onUnauthorized, onActionCompleted }) {
   const [adminKey, setAdminKey] = useState('');
@@ -8,7 +11,8 @@ export default function LabAdminTab({ onUnauthorized, onActionCompleted }) {
   const [statusMsg, setStatusMsg] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  async function loadEnrollments() {
+  async function loadEnrollments(e) {
+    if (e) e.preventDefault();
     setLoading(true);
     setStatusMsg(null);
     try {
@@ -35,11 +39,11 @@ export default function LabAdminTab({ onUnauthorized, onActionCompleted }) {
         onUnauthorized,
       });
       const warn = res.keycloak_sync_warning
-        ? ` (Cảnh báo sync Keycloak: ${res.keycloak_sync_warning})`
-        : ' — Đã đồng bộ ngay sang OPA, Cedar và Keycloak!';
+        ? ` (Cảnh báo đồng bộ Keycloak: ${res.keycloak_sync_warning})`
+        : ' — Đã đồng bộ ngay sang OPA, Cedar và Keycloak.';
       setStatusMsg({
         type: 'success',
-        text: `Đã cập nhật ${username} ở ${courseId} -> ${newStatus}${warn}`,
+        text: `Đã cập nhật ${username} tại ${courseId} → ${newStatus}${warn}`,
       });
       await loadEnrollments();
       if (onActionCompleted) onActionCompleted();
@@ -51,85 +55,113 @@ export default function LabAdminTab({ onUnauthorized, onActionCompleted }) {
   }
 
   return (
-    <div className="card">
-      <div className="card-header">
-        <h3><KeyRound size={18} /> Quản trị Lab: Thay đổi Ghi danh & Đồng bộ Keycloak</h3>
-      </div>
-      <p style={{ fontSize: 13, color: '#475569', marginTop: 0 }}>
-        Tính năng demo lab (ngoài bộ ca SRS, bảo vệ bằng <code>X-Lab-Admin-Key</code>): thay đổi trạng thái ghi danh trong PostgreSQL và đồng bộ sang Keycloak để quan sát quyền thay đổi tức thì ở cả 3 engine.
-      </p>
-
-      <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-        <input
-          className="input"
-          style={{ maxWidth: 280 }}
-          type="password"
-          value={adminKey}
-          onChange={(e) => setAdminKey(e.target.value)}
-          placeholder="Nhập LAB_ADMIN_KEY..."
-        />
-        <button className="btn btn-primary" onClick={loadEnrollments} disabled={loading}>
-          <RefreshCw size={14} /> Tải danh sách ghi danh
-        </button>
-      </div>
-
-      {statusMsg && (
-        <div className={`alert ${statusMsg.type === 'success' ? 'alert-success' : 'alert-error'}`} style={{ marginBottom: 16 }}>
-          {statusMsg.type === 'success' ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
-          <span>{statusMsg.text}</span>
+    <div className="stack-lg">
+      <section className="card">
+        <div className="card-header">
+          <div>
+            <h3 className="card-title">
+              <KeyRound size={18} /> Quản trị ghi danh &amp; Đồng bộ 3 Policy Engine
+            </h3>
+            <p className="card-subtitle">
+              Bảo vệ bằng khóa quản trị <code>X-Lab-Admin-Key</code> (trong tệp <code>.env</code>).
+              Thay đổi trạng thái ghi danh trong PostgreSQL và đồng bộ tức thì sang Keycloak.
+            </p>
+          </div>
+          <Badge variant="warn">Chỉ dùng trong Lab Mode</Badge>
         </div>
-      )}
 
-      {data && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Môn học</th>
-                <th>Sinh viên</th>
-                <th>Trạng thái hiện tại</th>
-                <th>Cập nhật lúc</th>
-                <th>Thao tác nhanh</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.enrollments.map((row) => (
-                <tr key={`${row.course_id}-${row.username}`}>
-                  <td><code>{row.course_id}</code> — {row.course_ten}</td>
-                  <td><code>{row.username}</code> ({row.ho_ten})</td>
-                  <td>
-                    <span className={`badge ${row.status === 'active' ? 'badge-allow' : 'badge-deny'}`}>
-                      {row.status}
-                    </span>
-                  </td>
-                  <td style={{ fontSize: 12 }}>
-                    {row.updated_at ? new Date(row.updated_at).toLocaleString('vi-VN') : '-'}
-                  </td>
-                  <td>
-                    {row.status === 'active' ? (
-                      <button
-                        className="btn btn-danger-outline"
-                        disabled={loading}
-                        onClick={() => toggleStatus(row.course_id, row.username, 'cancelled')}
-                      >
-                        Hủy ghi danh (cancelled)
-                      </button>
-                    ) : (
-                      <button
-                        className="btn btn-primary"
-                        disabled={loading}
-                        onClick={() => toggleStatus(row.course_id, row.username, 'active')}
-                      >
-                        Kích hoạt ghi danh (active)
-                      </button>
-                    )}
-                  </td>
+        <form className="row-wrap" onSubmit={loadEnrollments}>
+          <input
+            className="input"
+            style={{ maxWidth: 320 }}
+            type="password"
+            value={adminKey}
+            onChange={(e) => setAdminKey(e.target.value)}
+            placeholder="Nhập LAB_ADMIN_KEY..."
+          />
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={loading || !adminKey.trim()}
+          >
+            <RefreshCw size={14} className={loading ? 'spin' : ''} /> Tải danh sách ghi danh
+          </button>
+        </form>
+      </section>
+
+      {statusMsg && <AlertBanner type={statusMsg.type} message={statusMsg.text} />}
+
+      <section className="card">
+        <div className="card-header">
+          <h3 className="card-title">Bảng trạng thái ghi danh khóa học</h3>
+          {data && <Badge variant="neutral">{data.enrollments.length} bản ghi</Badge>}
+        </div>
+
+        {!data ? (
+          <EmptyState
+            icon={KeyRound}
+            title="Chưa mở khóa bảng quản trị"
+            description="Nhập LAB_ADMIN_KEY phía trên để tải danh sách ghi danh sinh viên và thử nghiệm đổi quyền trực tiếp."
+          />
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Môn học</th>
+                  <th>Sinh viên</th>
+                  <th>Trạng thái</th>
+                  <th>Cập nhật lúc</th>
+                  <th style={{ textAlign: 'right' }}>Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {data.enrollments.map((row) => (
+                  <tr key={`${row.course_id}-${row.username}`}>
+                    <td>
+                      <code>{row.course_id}</code>{' '}
+                      <span className="text-secondary">— {row.course_ten}</span>
+                    </td>
+                    <td>
+                      <code>{row.username}</code>{' '}
+                      <span className="text-muted">({row.ho_ten})</span>
+                    </td>
+                    <td>
+                      <Badge variant={row.status === 'active' ? 'allow' : 'deny'}>
+                        {row.status === 'active' ? 'Active' : 'Cancelled'}
+                      </Badge>
+                    </td>
+                    <td className="text-xs text-muted tabular">
+                      {row.updated_at ? new Date(row.updated_at).toLocaleString('vi-VN') : '—'}
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      {row.status === 'active' ? (
+                        <button
+                          type="button"
+                          className="btn btn-danger-outline btn-sm"
+                          disabled={loading}
+                          onClick={() => toggleStatus(row.course_id, row.username, 'cancelled')}
+                        >
+                          <UserX size={14} /> Hủy ghi danh
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={loading}
+                          onClick={() => toggleStatus(row.course_id, row.username, 'active')}
+                        >
+                          <UserCheck size={14} /> Kích hoạt lại
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

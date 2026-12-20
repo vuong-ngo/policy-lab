@@ -1,87 +1,168 @@
-import React from 'react';
-import { ShieldCheck, LogIn, Info } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  BookOpen,
+  LogIn,
+  ExternalLink,
+  ShieldCheck,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Check,
+  ArrowRight,
+} from 'lucide-react';
 import { keycloak } from '../auth/keycloak';
+import { ENGINES, LAB_ACCOUNTS } from '../config/constants';
+import Badge from './ui/Badge';
+import AlertBanner from './ui/AlertBanner';
 
-const LAB_ACCOUNTS = [
-  { username: 'gv_cntt_01', role: 'Giảng viên', khoa: 'CNTT', note: 'Phụ trách LMS-ATTT01, sửa/xem DC-CNTT-001' },
-  { username: 'gv_toan_01', role: 'Giảng viên', khoa: 'TOAN', note: 'Phụ trách LMS-GT01, sửa/xem DC-TOAN-001' },
-  { username: 'gv_kiem_2khoa', role: 'Giảng viên', khoa: 'CNTT (phụ: TOAN)', note: 'Ca biên CT06 (chỉ Khoa chính được sửa)' },
-  { username: 'sv_01', role: 'Sinh viên', khoa: 'CNTT', note: 'Đã ghi danh LMS-ATTT01 (chỉ xem)' },
-  { username: 'sv_02', role: 'Sinh viên', khoa: 'CNTT', note: 'Đã ghi danh LMS-GT01 (chưa ghi danh ATTT01)' },
-  { username: 'sv_huy', role: 'Sinh viên', khoa: 'CNTT', note: 'Ca biên LM03 (đã hủy ghi danh LMS-ATTT01)' },
-];
+export default function LoginView({ authError, moodleUrl }) {
+  const [showAccounts, setShowAccounts] = useState(false);
+  const [copiedUser, setCopiedUser] = useState('');
 
-export default function LoginView({ authError }) {
+  function handleCopy(username) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(username).catch(() => {});
+    }
+    setCopiedUser(username);
+    window.setTimeout(() => setCopiedUser((cur) => (cur === username ? '' : cur)), 1500);
+  }
+
   return (
     <div className="login-page">
-      <div className="login-card">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div className="brand-icon" style={{ width: 48, height: 48 }}>
-            <ShieldCheck size={26} />
-          </div>
+      <div className="login-shell animate-in">
+        <aside className="login-aside">
           <div>
-            <h1 style={{ margin: 0, fontSize: 22 }}>Hệ Thống Mẫu Phân Quyền CTĐT K6</h1>
-            <p style={{ margin: '4px 0 0', color: '#475569', fontSize: 14 }}>
-              So sánh 3 bộ thực thi phân quyền: <strong>Keycloak AuthZ</strong> · <strong>OPA</strong> · <strong>Cedar</strong>
+            <div className="row">
+              <div className="brand-mark">
+                <BookOpen size={21} />
+              </div>
+              <span className="login-aside-tag">CỔNG CTĐT</span>
+            </div>
+
+            <h1>Hệ thống Quản lý Chương trình Đào tạo</h1>
+            <p>
+              Nền tảng học vụ tra cứu, biên tập đề cương học phần theo Khoa quản lý và đối chiếu
+              phân quyền chi tiết giữa 3 bộ thực thi chính sách.
+            </p>
+
+            <div className="login-engine-list">
+              {ENGINES.map((eng) => (
+                <div className="login-engine-item" key={eng.id}>
+                  <span className={`engine-dot engine-dot-${eng.id}`} />
+                  <div>
+                    <strong>{eng.fullName}</strong>
+                    <span>{eng.desc}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="login-aside-status">
+            <span className="login-live-dot" aria-hidden="true" />
+            <span>Sẵn sàng xác thực học vụ (SSO)</span>
+          </div>
+        </aside>
+
+        <section className="login-main">
+          <div className="row-between">
+            <Badge variant="info">
+              <ShieldCheck size={12} /> Cổng Học vụ Tập trung
+            </Badge>
+            {moodleUrl && (
+              <a
+                className="login-text-link"
+                href={moodleUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Moodle LMS <ExternalLink size={13} />
+              </a>
+            )}
+          </div>
+
+          <div className="login-main-head">
+            <h2>Chào mừng trở lại</h2>
+            <p className="text-sm text-muted">
+              Đăng nhập bằng tài khoản giảng viên hoặc sinh viên được cấp để truy cập đề cương học
+              phần và kiểm chứng quyền truy cập.
             </p>
           </div>
-        </div>
 
-        {authError && (
-          <div className="alert alert-error">
-            <span>{authError}</span>
+          {authError && <AlertBanner type="error" message={authError} />}
+
+          <div className="stack-sm">
+            <button
+              type="button"
+              className="btn btn-primary btn-login-cta"
+              onClick={() => keycloak.login()}
+            >
+              <LogIn size={18} />
+              <span>Đăng nhập bằng Tài khoản Học vụ</span>
+              <ArrowRight size={16} style={{ marginLeft: 'auto' }} />
+            </button>
+
+            {moodleUrl && (
+              <a
+                className="btn btn-outline btn-login-secondary"
+                href={moodleUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink size={16} />
+                Chuyển sang Hệ thống Học tập Trực tuyến (Moodle LMS)
+              </a>
+            )}
           </div>
-        )}
 
-        <div className="alert alert-info">
-          <Info size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-          <div>
-            Ứng dụng xác thực bằng <strong>Keycloak OIDC (Authorization Code + PKCE)</strong> trên realm lab <code>k6-lab</code>.
-            Mọi quyết định cho phép/từ chối đều do Backend kiểm tra từ JWT đã ký và dữ kiện PostgreSQL.
+          <div className="login-divider" />
+
+          <div className="stack-sm">
+            <button
+              type="button"
+              className="login-accounts-toggle"
+              onClick={() => setShowAccounts((prev) => !prev)}
+              aria-expanded={showAccounts}
+            >
+              <span>Tài khoản mẫu phục vụ kiểm thử lab ({LAB_ACCOUNTS.length})</span>
+              {showAccounts ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+
+            {showAccounts && (
+              <div className="login-accounts-grid animate-in">
+                {LAB_ACCOUNTS.map((acc) => {
+                  const isCopied = copiedUser === acc.username;
+                  return (
+                    <div className="login-account-card" key={acc.username}>
+                      <div className="row-between">
+                        <code>{acc.username}</code>
+                        <button
+                          type="button"
+                          className="login-copy-btn"
+                          onClick={() => handleCopy(acc.username)}
+                          title="Sao chép tên đăng nhập"
+                        >
+                          {isCopied ? <Check size={13} /> : <Copy size={13} />}
+                        </button>
+                      </div>
+                      <div className="row" style={{ gap: 6 }}>
+                        <Badge variant={acc.roleKey === 'giang_vien' ? 'info' : 'neutral'}>
+                          {acc.role}
+                        </Badge>
+                        <span className="text-xs text-muted">Khoa {acc.khoa}</span>
+                      </div>
+                      <p className="text-xs text-secondary">{acc.note}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
 
-        <div>
-          <button
-            className="btn btn-primary"
-            style={{ padding: '12px 20px', fontSize: 15 }}
-            onClick={() => keycloak.login()}
-          >
-            <LogIn size={18} />
-            Đăng nhập qua Keycloak (OIDC + PKCE)
-          </button>
-        </div>
-
-        <div>
-          <h3 style={{ fontSize: 14, marginBottom: 8, color: '#334155' }}>
-            Danh sách tài khoản lab giả lập (dùng để kiểm thử các ca SRS)
-          </h3>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Username</th>
-                  <th>Vai trò</th>
-                  <th>Khoa</th>
-                  <th>Kịch bản đại diện</th>
-                </tr>
-              </thead>
-              <tbody>
-                {LAB_ACCOUNTS.map((acc) => (
-                  <tr key={acc.username}>
-                    <td><code>{acc.username}</code></td>
-                    <td>{acc.role}</td>
-                    <td>{acc.khoa}</td>
-                    <td>{acc.note}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p style={{ fontSize: 12, color: '#64748b', marginTop: 8, marginBottom: 0 }}>
-            Lưu ý: Toàn bộ tài khoản là dữ liệu giả lập lab, không liên kết với tài khoản Moodle hay hệ thống của Trường (NFR-01).
-          </p>
-        </div>
+          <footer className="login-main-footer">
+            Dữ liệu tài khoản giả lập phục vụ môi trường thực nghiệm cô lập (NFR-01).
+          </footer>
+        </section>
       </div>
     </div>
   );
