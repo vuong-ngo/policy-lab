@@ -1,53 +1,411 @@
-// Keep navigation and course layout native to Boost.
+// ============================================================================
+// Moodle Boost Custom Theme — Policy Lab LMS (Modern Academic UI)
+// Organized by section while preserving native Boost layout & accessibility.
+//
+// Table of Contents:
+//   1. Design Tokens & Base Surface
+//   2. Top Navbar & Secondary Navigation
+//   3. Login Page
+//   4. Page Header, Drawers & Cards
+//   5. Dashboard & My Courses Grid
+//   6. Course Sections & Activity Items
+//   7. K6 Lesson & Study Plan Content
+//   8. Forms, Buttons, Tables & Alerts
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// 1. Design Tokens & Base Surface
+// ----------------------------------------------------------------------------
+:root {
+    --k6-bg: #f4f6f9;
+    --k6-surface: #ffffff;
+    --k6-surface-subtle: #f8fafc;
+    --k6-border: #e2e8f0;
+    --k6-border-strong: #cbd5e1;
+    --k6-ink: #0f172a;
+    --k6-ink-muted: #475569;
+    --k6-brand: #1e40af;
+    --k6-brand-hover: #1e3a8a;
+    --k6-brand-soft: #eff6ff;
+    --k6-brand-border: #bfdbfe;
+    --k6-brand-ring: rgba(30, 64, 175, 0.2);
+    --k6-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --k6-shadow-md: 0 10px 28px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --k6-radius-md: 0.75rem;
+    --k6-radius-lg: 1rem;
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--k6-bg);
+    color: var(--k6-ink);
+}
+
+#page.drawers {
+    background-color: var(--k6-bg);
+}
+
+#page.drawers .main-inner {
+    background-color: var(--k6-surface);
+    border: 1px solid var(--k6-border);
+    border-radius: var(--k6-radius-lg);
+    box-shadow: var(--k6-shadow-sm);
+    margin-top: 1.25rem;
+    margin-bottom: 2rem;
+    padding: 1.5rem 1.75rem;
+}
+
+// ----------------------------------------------------------------------------
+// 2. Top Navbar & Secondary Navigation
+// ----------------------------------------------------------------------------
 .navbar.fixed-top {
-    border-bottom: 1px solid #d9e3e9;
-    box-shadow: 0 2px 8px rgba(23, 48, 62, .06);
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--k6-border);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    min-height: 62px;
 
     .navbar-brand {
-        color: #164b56;
+        color: var(--k6-brand);
         font-weight: 700;
+        letter-spacing: -0.015em;
+        padding: 0.35rem 0.65rem;
+        border-radius: 0.5rem;
+        transition: background-color 150ms ease;
+
+        &:hover {
+            background-color: var(--k6-brand-soft);
+            color: var(--k6-brand-hover);
+        }
+    }
+
+    .primary-navigation .navigation .nav-link {
+        color: var(--k6-ink-muted);
+        font-weight: 600;
+        border-radius: 0.5rem;
+        margin: 0 0.15rem;
+        transition: color 150ms ease, background-color 150ms ease;
+
+        &:hover {
+            color: var(--k6-ink);
+            background-color: var(--k6-surface-subtle);
+        }
+
+        &.active {
+            color: var(--k6-brand);
+            border-bottom-color: var(--k6-brand);
+        }
     }
 }
 
+.secondary-navigation .navigation {
+    border-bottom: 1px solid var(--k6-border);
+    background-color: transparent;
+
+    .nav-tabs {
+        border-bottom: none;
+        gap: 0.25rem;
+
+        .nav-link {
+            color: var(--k6-ink-muted);
+            font-weight: 600;
+            border: none;
+            border-bottom: 2px solid transparent;
+            border-radius: 0.5rem 0.5rem 0 0;
+            padding: 0.65rem 1rem;
+            transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+
+            &:hover {
+                color: var(--k6-ink);
+                background-color: var(--k6-surface-subtle);
+            }
+
+            &.active {
+                color: var(--k6-brand);
+                background-color: var(--k6-brand-soft);
+                border-bottom-color: var(--k6-brand);
+            }
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------
+// 3. Login Page
+// ----------------------------------------------------------------------------
 .pagelayout-login #page {
-    background: radial-gradient(ellipse at top left, #d7eae6, transparent 52%),
-        linear-gradient(145deg, #eef5f4, #e9eff7);
+    background: #eef2f6;
 }
 
 .login-container {
-    border: 1px solid #d7e4ea;
+    background: var(--k6-surface);
+    border: 1px solid var(--k6-border);
+    border-top: 4px solid var(--k6-brand);
     border-radius: 1.25rem;
-    box-shadow: 0 20px 56px rgba(20, 50, 66, .12);
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.09);
+    padding: 2.5rem;
+    max-width: 460px;
 
     .login-heading {
-        color: #164b56;
+        color: var(--k6-ink);
         font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .form-control {
+        min-height: 44px;
+        padding: 0.6rem 0.9rem;
+        border: 1.5px solid var(--k6-border-strong);
+        border-radius: 0.625rem;
+    }
+
+    .btn-primary {
+        min-height: 46px;
+        width: 100%;
+        padding: 0.65rem 1.25rem;
+        font-weight: 600;
+        border-radius: 0.625rem;
     }
 }
 
-#page-header h1 {
-    color: #173b4b;
-    font-weight: 700;
+// ----------------------------------------------------------------------------
+// 4. Page Header, Drawers & Cards
+// ----------------------------------------------------------------------------
+#page-header {
+    margin-bottom: 1rem;
+
+    h1 {
+        color: var(--k6-ink);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .breadcrumb {
+        background: transparent;
+        padding: 0;
+        font-size: 0.85rem;
+
+        a {
+            color: var(--k6-ink-muted);
+
+            &:hover {
+                color: var(--k6-brand);
+            }
+        }
+    }
 }
 
-.course-section .section-item,
-.block_myoverview .card {
-    border: 1px solid #d9e3e9;
-    border-radius: .875rem;
+.drawer {
+    background-color: var(--k6-surface);
+    border-color: var(--k6-border);
+    box-shadow: var(--k6-shadow-sm);
+
+    .courseindex .courseindex-item.pageitem {
+        background-color: var(--k6-brand);
+        border-radius: 0.5rem;
+    }
+
+    .courseindex .courseindex-item:hover {
+        border-radius: 0.5rem;
+    }
 }
 
-.course-section .activity-item {
-    border-radius: .625rem;
+.card {
+    border: 1px solid var(--k6-border);
+    border-radius: var(--k6-radius-lg);
+    box-shadow: var(--k6-shadow-sm);
 }
 
+// ----------------------------------------------------------------------------
+// 5. Dashboard & My Courses Grid
+// ----------------------------------------------------------------------------
+.block_myoverview {
+    .card.dashboard-card {
+        border: 1px solid var(--k6-border);
+        border-radius: var(--k6-radius-lg);
+        overflow: hidden;
+        transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+
+        &:hover {
+            transform: translateY(-2px);
+            border-color: var(--k6-brand-border);
+            box-shadow: var(--k6-shadow-md);
+        }
+
+        .card-img-top {
+            border-bottom: 1px solid var(--k6-border);
+        }
+
+        .coursename {
+            color: var(--k6-ink);
+            font-weight: 700;
+            font-size: 0.98rem;
+        }
+    }
+
+    .progress {
+        height: 0.5rem;
+        border-radius: 9999px;
+        background-color: #e2e8f0;
+
+        .progress-bar {
+            border-radius: 9999px;
+            background-color: var(--k6-brand);
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------
+// 6. Course Sections & Activity Items
+// ----------------------------------------------------------------------------
+.course-section {
+    .section-item {
+        background: var(--k6-surface);
+        border: 1px solid var(--k6-border);
+        border-radius: var(--k6-radius-lg);
+        padding: 1.25rem;
+        box-shadow: var(--k6-shadow-sm);
+    }
+
+    .sectionname {
+        color: var(--k6-ink);
+        font-weight: 700;
+        letter-spacing: -0.015em;
+    }
+
+    .summary {
+        background: var(--k6-brand-soft);
+        border: 1px solid var(--k6-brand-border);
+        border-radius: var(--k6-radius-md);
+        padding: 1rem 1.25rem;
+        margin-bottom: 1rem;
+
+        h3 {
+            color: var(--k6-brand);
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+        }
+
+        p:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    .activity-item {
+        background: var(--k6-surface-subtle);
+        border: 1px solid var(--k6-border);
+        border-radius: var(--k6-radius-md);
+        padding: 0.85rem 1rem;
+        margin-bottom: 0.65rem;
+        transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+
+        &:hover {
+            background: var(--k6-surface);
+            border-color: var(--k6-brand-border);
+            box-shadow: var(--k6-shadow-sm);
+        }
+
+        .activityname a {
+            color: var(--k6-ink);
+            font-weight: 600;
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------
+// 7. K6 Lesson & Study Plan Content
+// ----------------------------------------------------------------------------
 .k6-lesson {
-    max-width: 68ch;
-    line-height: 1.7;
+    max-width: 72ch;
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--k6-ink);
+
+    h2, h3 {
+        color: var(--k6-brand);
+        font-weight: 700;
+        margin-top: 1.5rem;
+        margin-bottom: 0.65rem;
+        letter-spacing: -0.015em;
+    }
 
     .k6-practice {
-        background: #edf6f4;
-        border-inline-start: 4px solid #247a78;
-        border-radius: .375rem;
-        padding: 1rem 1.25rem;
+        background: var(--k6-brand-soft);
+        border: 1px solid var(--k6-brand-border);
+        border-inline-start: 4px solid var(--k6-brand);
+        border-radius: var(--k6-radius-md);
+        padding: 1.15rem 1.35rem;
+        margin-top: 0.75rem;
+        box-shadow: var(--k6-shadow-sm);
+    }
+}
+
+// ----------------------------------------------------------------------------
+// 8. Forms, Buttons, Tables & Alerts
+// ----------------------------------------------------------------------------
+.btn {
+    font-weight: 600;
+    border-radius: 0.5625rem;
+    transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+
+    &:focus {
+        box-shadow: 0 0 0 3px var(--k6-brand-ring);
+    }
+}
+
+.btn-primary {
+    background-color: var(--k6-brand);
+    border-color: var(--k6-brand);
+
+    &:hover,
+    &:focus {
+        background-color: var(--k6-brand-hover);
+        border-color: var(--k6-brand-hover);
+    }
+}
+
+.form-control,
+.custom-select {
+    border-color: var(--k6-border);
+    border-radius: 0.5625rem;
+
+    &:focus {
+        border-color: var(--k6-brand);
+        box-shadow: 0 0 0 3px var(--k6-brand-ring);
+    }
+}
+
+.generaltable {
+    border: 1px solid var(--k6-border);
+    border-radius: var(--k6-radius-md);
+    overflow: hidden;
+
+    thead th {
+        background-color: var(--k6-surface-subtle);
+        color: var(--k6-ink-muted);
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-bottom: 1px solid var(--k6-border);
+    }
+}
+
+.alert {
+    border-radius: var(--k6-radius-md);
+}
+
+#page-footer {
+    border-top: 1px solid var(--k6-border);
+    background-color: var(--k6-surface);
+    color: var(--k6-ink-muted);
+}
+
+@media (max-width: 767.98px) {
+    #page.drawers .main-inner {
+        padding: 1rem;
+        border-radius: var(--k6-radius-md);
     }
 }

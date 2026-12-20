@@ -80,14 +80,7 @@ final class course_access {
         if (AJAX_SCRIPT || WS_SERVER || !in_array($SCRIPT, ['/course/view.php', '/course/edit.php'], true)) {
             throw new \moodle_exception($string_key, 'auth_k6');
         }
-        http_response_code($status);
-        header('Content-Type: text/html; charset=utf-8');
-        header('Cache-Control: no-store');
-        $message = get_string($string_key, 'auth_k6');
-        echo '<!doctype html><html lang="' . s(current_language()) . '"><meta charset="utf-8">';
-        echo '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Moodle LMS</title>';
-        echo '<main data-k6-status="' . $status . '"><h1>Moodle LMS</h1><p>' . s($message) . '</p>';
-        echo \html_writer::link(new \moodle_url('/my/'), get_string('myhome')) . '</main></html>';
+        status_page::render($status, get_string($string_key, 'auth_k6'), (string)($course->shortname ?? ''), $action);
         exit;
     }
 
