@@ -1,0 +1,486 @@
+/* ==========================================================================
+   K6 Portal SSO Login Theme — Split Flat Modern Stylesheet (Zero Gradients)
+   Client palettes: CTDT (Ocean Teal #0F6E6E) | Moodle (Royal Blue #1E40AF)
+   ========================================================================== */
+
+:root {
+  --portal-bg: #eef2f6;
+  --portal-surface: #ffffff;
+  --portal-subtle: #f8fafc;
+  --portal-border: #e2e8f0;
+  --portal-border-strong: #cbd5e1;
+  --portal-ink: #0f172a;
+  --portal-muted: #475569;
+  --portal-faint: #64748b;
+
+  /* Default & CTDT: Academic Ocean Teal */
+  --portal-accent: #0f6e6e;
+  --portal-accent-hover: #0b5656;
+  --portal-accent-soft: #e6f4f4;
+  --portal-accent-ring: rgba(15, 110, 110, 0.18);
+  --portal-aside-bg: #0d2532;
+  --portal-aside-card: #133242;
+  --portal-aside-border: #1e4255;
+  --portal-aside-dot: #2dd4bf;
+}
+
+body[data-client="moodle"] {
+  /* Moodle LMS: Academic Royal Blue */
+  --portal-accent: #1e40af;
+  --portal-accent-hover: #1e3a8a;
+  --portal-accent-soft: #eff6ff;
+  --portal-accent-ring: rgba(30, 64, 175, 0.18);
+  --portal-aside-bg: #132448;
+  --portal-aside-card: #1a305e;
+  --portal-aside-border: #264178;
+  --portal-aside-dot: #60a5fa;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body.k6-sso-body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: var(--portal-bg) !important;
+  color: var(--portal-ink);
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.k6-sso-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px 18px;
+}
+
+.k6-sso-shell {
+  width: 100%;
+  max-width: 920px;
+  min-height: 540px;
+  background: var(--portal-surface);
+  border: 1px solid var(--portal-border);
+  border-radius: 20px;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.09), 0 2px 8px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+}
+
+/* --- Left Showcase Panel (Solid Flat Dark) --- */
+.k6-sso-aside {
+  background: var(--portal-aside-bg);
+  color: #ffffff;
+  padding: 38px 34px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.k6-sso-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.k6-sso-emblem {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--portal-accent);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.k6-sso-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #e2e8f0;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: var(--portal-aside-card);
+  border: 1px solid var(--portal-aside-border);
+}
+
+.k6-sso-hero-title {
+  margin: 22px 0 0;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.k6-sso-hero-desc {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+
+.k6-sso-features {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.k6-sso-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--portal-aside-card);
+  border: 1px solid var(--portal-aside-border);
+}
+
+.k6-sso-feature-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--portal-aside-dot);
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.k6-sso-feature strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.35;
+}
+
+.k6-sso-feature span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
+.k6-sso-status-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--portal-aside-border);
+  font-size: 12px;
+  font-weight: 500;
+  color: #cbd5e1;
+}
+
+.k6-sso-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+/* --- Right Authentication Panel (Crisp White) --- */
+.k6-sso-panel {
+  background: var(--portal-surface);
+  padding: 36px 40px 28px;
+  display: flex;
+  flex-direction: column;
+}
+
+.k6-sso-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.k6-sso-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  background: var(--portal-accent-soft);
+  color: var(--portal-accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.k6-sso-locale select {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--portal-muted);
+  background: var(--portal-subtle);
+  border: 1px solid var(--portal-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.k6-sso-locale select:focus {
+  outline: none;
+  border-color: var(--portal-accent);
+  box-shadow: 0 0 0 3px var(--portal-accent-ring);
+}
+
+.k6-sso-panel-head {
+  margin-bottom: 24px;
+}
+
+.k6-sso-form-title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--portal-ink);
+}
+
+.k6-sso-form-sub {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--portal-muted);
+  line-height: 1.5;
+}
+
+.k6-sso-main {
+  flex: 1;
+}
+
+/* --- Alerts --- */
+.k6-sso-alert {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 18px;
+  border: 1px solid var(--portal-border);
+  background: var(--portal-subtle);
+  color: var(--portal-ink);
+}
+
+.k6-sso-alert-error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.k6-sso-alert-warning {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.k6-sso-alert-success {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+/* --- Seamless Flat Form Controls (PatternFly v5 Overrides) --- */
+.k6-sso-main .pf-v5-c-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.k6-sso-main .pf-v5-c-form__group {
+  margin: 0 !important;
+}
+
+.k6-sso-main .pf-v5-c-form__label {
+  display: block;
+  margin-bottom: 7px;
+  padding: 0;
+}
+
+.k6-sso-main .pf-v5-c-form__label-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+/* Single input field (username) */
+.k6-sso-main .pf-v5-c-form-control {
+  background: var(--portal-surface);
+  border: 1.5px solid var(--portal-border-strong);
+  border-radius: 10px;
+  min-height: 44px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+  --pf-v5-c-form-control--before--BorderWidth: 0;
+  --pf-v5-c-form-control--after--BorderBottomWidth: 0;
+}
+
+.k6-sso-main .pf-v5-c-form-control::before,
+.k6-sso-main .pf-v5-c-form-control::after {
+  display: none !important;
+}
+
+.k6-sso-main .pf-v5-c-form-control:focus-within {
+  border-color: var(--portal-accent);
+  box-shadow: 0 0 0 3px var(--portal-accent-ring);
+}
+
+.k6-sso-main .pf-v5-c-form-control > input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: var(--portal-ink);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+/* Unified Password Input + Inline Eye Toggle */
+.k6-sso-main .pf-v5-c-input-group {
+  display: flex;
+  align-items: center;
+  background: var(--portal-surface);
+  border: 1.5px solid var(--portal-border-strong);
+  border-radius: 10px;
+  min-height: 44px;
+  overflow: hidden;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.k6-sso-main .pf-v5-c-input-group:focus-within {
+  border-color: var(--portal-accent);
+  box-shadow: 0 0 0 3px var(--portal-accent-ring);
+}
+
+.k6-sso-main .pf-v5-c-input-group__item.pf-m-fill {
+  flex: 1;
+}
+
+.k6-sso-main .pf-v5-c-input-group .pf-v5-c-form-control {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0;
+  min-height: 42px;
+}
+
+.k6-sso-main .pf-v5-c-button.pf-m-control {
+  background: transparent;
+  border: none;
+  border-left: 1px solid #edf2f7;
+  color: var(--portal-faint);
+  height: 42px;
+  padding: 0 14px;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.k6-sso-main .pf-v5-c-button.pf-m-control::after {
+  display: none !important;
+}
+
+.k6-sso-main .pf-v5-c-button.pf-m-control:hover {
+  background: var(--portal-subtle);
+  color: var(--portal-ink);
+}
+
+.k6-sso-main .pf-v5-c-helper-text__item-text.pf-m-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #dc2626;
+}
+
+/* Primary Submit Button */
+.k6-sso-main .pf-v5-c-form__actions {
+  margin-top: 8px !important;
+}
+
+.k6-sso-main .pf-v5-c-button.pf-m-primary {
+  width: 100%;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: none;
+  background: var(--portal-accent);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.k6-sso-main .pf-v5-c-button.pf-m-primary:hover {
+  background: var(--portal-accent-hover);
+}
+
+.k6-sso-main .pf-v5-c-button.pf-m-primary:active {
+  transform: translateY(1px);
+}
+
+.k6-sso-main .pf-v5-c-button.pf-m-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--portal-accent-ring);
+}
+
+.k6-sso-secondary-link {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--portal-accent);
+  text-decoration: none;
+}
+
+.k6-sso-secondary-link:hover {
+  text-decoration: underline;
+}
+
+/* --- Footer --- */
+.k6-sso-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid #edf2f7;
+  font-size: 12px;
+  color: var(--portal-faint);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* --- Responsive Mobile --- */
+@media (max-width: 780px) {
+  .k6-sso-shell {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+    min-height: auto;
+  }
+
+  .k6-sso-aside {
+    padding: 26px 24px 22px;
+    gap: 16px;
+  }
+
+  .k6-sso-hero-title {
+    margin-top: 14px;
+    font-size: 21px;
+  }
+
+  .k6-sso-features,
+  .k6-sso-status-bar {
+    display: none;
+  }
+
+  .k6-sso-panel {
+    padding: 26px 24px 22px;
+  }
+}
