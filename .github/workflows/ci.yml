@@ -85,6 +85,8 @@ jobs:
       - name: Run pytest suite
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/services/decision-api
+          AUDIT_JSONL_PATH: ${{ runner.temp }}/audit.jsonl
+          CEDAR_POLICIES_PATH: ${{ github.workspace }}/policies/cedar/policies.cedar
         run: pytest -v -p no:cacheprovider services/decision-api/tests
 
   cedar-service:
