@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help init config check lint test test-moodle test-api test-cedar up integration ctdt moodle apps both down run-cases extended e2e bench sync verify-live clean
+.PHONY: help init config check ci-check lint test test-moodle test-api test-cedar up integration ctdt moodle apps both down run-cases extended e2e bench sync verify-live clean
 
 PYTHON ?= python3
 COMPOSE := docker compose
@@ -8,6 +8,7 @@ RUNNER := $(COMPOSE) --profile tools run --rm --no-deps --build -T runner python
 help:
 	@echo "init          Generate local credentials and the Keycloak import"
 	@echo "check         Check fixtures, Compose and Moodle without starting services"
+	@echo "ci-check      Run check plus CI security, realm and theme checks"
 	@echo "up            Start Keycloak and OPA"
 	@echo "integration   Start all engines, PostgreSQL and the Decision API"
 	@echo "ctdt          Start integration stack with CTDT only"
@@ -30,6 +31,10 @@ config:
 check: config test-moodle
 	$(PYTHON) -B -m unittest discover -s tools/tests -v
 	$(PYTHON) -B tools/check.py
+
+ci-check: check
+	$(PYTHON) -B tools/ci/check_security.py
+	$(PYTHON) -B tools/ci/check_themes.py
 
 lint: check
 

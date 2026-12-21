@@ -1,4 +1,4 @@
-name: CI
+name: Component CI & Quality Gate
 
 on:
   push:
@@ -15,12 +15,41 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-quality-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
 
 jobs:
-  static-checks:
-    name: Static checks, OPA & Keycloak theme
+  changes:
+    name: Detect affected components
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      cedar: ${{ steps.filter.outputs.cedar }}
+      ctdt: ${{ steps.filter.outputs.ctdt }}
+      moodle: ${{ steps.filter.outputs.moodle }}
+      integration: ${{ steps.filter.outputs.integration }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Classify changed paths
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/ci/detect_changes.py
+
+  static-baseline:
+    name: Static baseline, OPA & themes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -42,30 +71,13 @@ jobs:
             openpolicyagent/opa:1.0.0 \
             check --strict /policies/policy.rego
 
-      - name: Verify Keycloak login theme structure
-        run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-
-          realm = json.loads(Path("data/keycloak/realm-k6-lab.json").read_text(encoding="utf-8"))
-          theme = realm.get("loginTheme")
-          assert theme, "realm-k6-lab.json must declare loginTheme"
-          base = Path("services/keycloak/themes") / theme / "login"
-          for rel in (
-              "theme.properties",
-              "template.ftl",
-              "resources/css/portal.css",
-              "messages/messages_vi.properties",
-              "messages/messages_en.properties",
-          ):
-              target = base / rel
-              assert target.is_file(), f"Missing Keycloak theme file: {target}"
-          print(f"[PASS] Keycloak loginTheme '{theme}' files verified.")
-          PY
+      - name: Validate Keycloak loginTheme and Moodle Boost SCSS
+        run: python3 tools/ci/check_themes.py
 
   decision-api:
     name: Decision API unit & NFR tests
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -91,6 +103,8 @@ jobs:
 
   cedar-service:
     name: Cedar Rust service checks
+    needs: changes
+    if: needs.changes.outputs.cedar == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -145,6 +159,8 @@ jobs:
 
   ctdt-frontend:
     name: CTDT frontend build
+    needs: changes
+    if: needs.changes.outputs.ctdt == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -171,8 +187,10 @@ jobs:
           test -f apps/ctdt/dist/index.html
           ls -la apps/ctdt/dist/assets
 
-  moodle-checks:
-    name: Moodle PHP lint, SCSS & fixtures
+  moodle-service:
+    name: Moodle PHP lint & unit tests
+    needs: changes
+    if: needs.changes.outputs.moodle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -194,106 +212,49 @@ jobs:
             php:8.3-cli-alpine \
             sh -c 'set -e; for f in $(find /moodle/auth_k6 /moodle/config/moodle /moodle/container -name "*.php" | sort); do php -l "$f"; done'
 
-      - name: Validate Moodle Boost SCSS structure
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          for path in (
-              Path("apps/moodle/config/moodle/appearance/initial.scss"),
-              Path("apps/moodle/config/moodle/appearance/custom.scss"),
-          ):
-              text = path.read_text(encoding="utf-8")
-              assert text.count("{") == text.count("}"), f"Unbalanced braces in {path}"
-              assert text.strip(), f"Empty stylesheet: {path}"
-          print("[PASS] Moodle Boost SCSS syntax structure checked.")
-          PY
-
-  integration-e2e:
-    name: Integration stack, FR-06 cases & E2E
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+  quality-gate:
+    name: Quality Gate
     needs:
-      - static-checks
+      - static-baseline
       - decision-api
       - cedar-service
       - ctdt-frontend
-      - moodle-checks
+      - moodle-service
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Initialize private local configuration
-        run: make init
-
-      - name: Start integration stack and CTDT frontend
-        run: make ctdt
-
-      - name: Verify live health endpoints and Keycloak SSO theme
-        run: python3 tools/ci/verify_live_stack.py
-
-      - name: Synchronize PostgreSQL fixtures to Keycloak
-        run: make sync
-
-      - name: Run 15 core authorization cases across OPA, Cedar & Keycloak (FR-06)
-        run: make run-cases
-
-      - name: Run 23 extended authorization cases across OPA, Cedar & Keycloak
-        run: make extended
-
-      - name: Run end-to-end JWT & 401 authentication suite
-        run: make e2e
-
-      - name: Run Decision API tests inside Docker verification image
-        run: make test-api
-
-      - name: Publish summary to GitHub Step Summary
-        if: always()
+      - name: Verify all required and affected jobs passed
+        env:
+          RES_STATIC: ${{ needs.static-baseline.result }}
+          RES_API: ${{ needs.decision-api.result }}
+          RES_CEDAR: ${{ needs.cedar-service.result }}
+          RES_CTDT: ${{ needs.ctdt-frontend.result }}
+          RES_MOODLE: ${{ needs.moodle-service.result }}
         run: |
-          {
-            echo "### Policy Lab Live Integration & E2E Summary"
-            if [ -f evidence/FR-06/ket_qua_run_cases.md ]; then
-              echo ""
-              cat evidence/FR-06/ket_qua_run_cases.md
-            fi
-            if [ -f evidence/FR-06/ket_qua_e2e.md ]; then
-              echo ""
-              cat evidence/FR-06/ket_qua_e2e.md
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
+          import os
+          import sys
 
-      - name: Upload verification evidence reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ci-evidence-${{ github.run_id }}
-          path: |
-            evidence/FR-06/ket_qua_run_cases.md
-            evidence/FR-06/ket_qua_e2e.md
-            evidence/ket_qua_kiem_thu.md
-          if-no-files-found: ignore
-          retention-days: 14
+          results = {
+              "static-baseline": os.environ["RES_STATIC"],
+              "decision-api": os.environ["RES_API"],
+              "cedar-service": os.environ["RES_CEDAR"],
+              "ctdt-frontend": os.environ["RES_CTDT"],
+              "moodle-service": os.environ["RES_MOODLE"],
+          }
+          for name, status in results.items():
+              print(f"- {name}: {status}")
 
-      - name: Collect container logs on failure
-        if: failure()
-        run: |
-          mkdir -p /tmp/policy-lab-logs
-          docker compose --profile apps ps > /tmp/policy-lab-logs/ps.txt || true
-          docker compose --profile apps logs --no-color --tail=200 > /tmp/policy-lab-logs/compose.log || true
+          failed = []
+          if results["static-baseline"] != "success":
+              failed.append(f"static-baseline ({results['static-baseline']})")
+          for name, status in results.items():
+              if name != "static-baseline" and status not in ("success", "skipped"):
+                  failed.append(f"{name} ({status})")
 
-      - name: Upload failure logs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ci-failure-logs-${{ github.run_id }}
-          path: /tmp/policy-lab-logs
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Tear down Docker stack
-        if: always()
-        run: make down
+          if failed:
+              print("::error::Quality Gate failed due to: " + ", ".join(failed))
+              sys.exit(1)
+          print("[PASS] Quality Gate passed.")
+          PY

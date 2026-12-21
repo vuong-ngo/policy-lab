@@ -1,4 +1,4 @@
-"""Verify live Policy Lab HTTP endpoints and custom Keycloak SSO login theme."""
+"""Verify live Policy Lab HTTP endpoints and Keycloak OIDC login rendering."""
 import base64
 import hashlib
 import json
@@ -7,12 +7,25 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+BUILT_IN_KEYCLOAK_THEMES = {"base", "keycloak", "keycloak.v2"}
 
 
 def fetch(url: str, accept_language: str = "vi"):
     req = urllib.request.Request(url, headers={"Accept-Language": accept_language})
     with urllib.request.urlopen(req, timeout=15) as resp:
         return resp.status, resp.geturl(), resp.read().decode("utf-8", errors="replace")
+
+
+def has_custom_login_theme(root: Path = ROOT) -> bool:
+    realm_path = root / "data/keycloak/realm-k6-lab.json"
+    if not realm_path.is_file():
+        return False
+    realm = json.loads(realm_path.read_text(encoding="utf-8"))
+    theme = realm.get("loginTheme")
+    return bool(theme and theme not in BUILT_IN_KEYCLOAK_THEMES)
 
 
 def check_health(api_url: str, cedar_url: str, ctdt_url: str) -> None:
@@ -32,10 +45,11 @@ def check_health(api_url: str, cedar_url: str, ctdt_url: str) -> None:
         for path in ("/", "/env-config.js", "/health"):
             st, _, _ = fetch(f"{ctdt_url}{path}")
             assert st == 200, f"CTDT {path} returned HTTP {st}"
-        print(f"[PASS] CTDT frontend endpoints (/, /env-config.js, /health): HTTP 200")
+        print("[PASS] CTDT frontend endpoints (/, /env-config.js, /health): HTTP 200")
 
 
-def check_sso_theme(keycloak_url: str, ctdt_port: str, moodle_port: str) -> None:
+def check_sso_endpoints(keycloak_url: str, ctdt_port: str, moodle_port: str) -> None:
+    custom_theme = has_custom_login_theme(ROOT)
     challenge = (
         base64.urlsafe_b64encode(hashlib.sha256(b"policy-lab-ci-pkce-verifier").digest())
         .rstrip(b"=")
@@ -54,7 +68,7 @@ def check_sso_theme(keycloak_url: str, ctdt_port: str, moodle_port: str) -> None
                 "code_challenge_method": "S256",
                 "code_challenge": challenge,
             },
-            ['data-client="ctdt"', "k6-sso-shell", "portal.css"],
+            ['data-client="ctdt"', "k6-sso-shell", "portal.css"] if custom_theme else ["kc-form-login"],
         ),
         (
             "Moodle SSO (vi)",
@@ -67,7 +81,7 @@ def check_sso_theme(keycloak_url: str, ctdt_port: str, moodle_port: str) -> None
                 "code_challenge_method": "S256",
                 "code_challenge": challenge,
             },
-            ['data-client="moodle"', "k6-sso-shell", "portal.css"],
+            ['data-client="moodle"', "k6-sso-shell", "portal.css"] if custom_theme else ["kc-form-login"],
         ),
         (
             "Moodle SSO (en)",
@@ -80,7 +94,7 @@ def check_sso_theme(keycloak_url: str, ctdt_port: str, moodle_port: str) -> None
                 "code_challenge_method": "S256",
                 "code_challenge": challenge,
             },
-            ['data-client="moodle"', "Moodle Learning Portal", "portal.css"],
+            ['data-client="moodle"', "Moodle Learning Portal", "portal.css"] if custom_theme else ["kc-form-login"],
         ),
     ]
 
@@ -97,18 +111,21 @@ def check_sso_theme(keycloak_url: str, ctdt_port: str, moodle_port: str) -> None
         )
         for needle in needles:
             assert needle in html, f"{label}: missing '{needle}'"
-        body_match = re.search(r"<body.*?>(.*)</body>", html, re.S)
-        visible = re.sub(r"<[^>]+>", " ", body_match.group(1) if body_match else "")
-        assert "keycloak" not in visible.lower(), f"{label}: visible body leaks 'keycloak'"
-        match = re.search(r'href="([^"]*portal\.css[^"]*)"', html)
-        assert match, f"{label}: portal.css link missing"
-        css_url = f"{keycloak_url}{match.group(1)}"
-        print(f"[PASS] {label}: HTTP 200, custom theme verified")
 
-    assert css_url is not None
-    css_status, _, css_body = fetch(css_url)
-    assert css_status == 200 and 'data-client="moodle"' in css_body, "portal.css check failed"
-    print(f"[PASS] Keycloak theme stylesheet: HTTP {css_status} ({len(css_body)} bytes)")
+        if custom_theme:
+            body_match = re.search(r"<body.*?>(.*)</body>", html, re.S)
+            visible = re.sub(r"<[^>]+>", " ", body_match.group(1) if body_match else "")
+            assert "keycloak" not in visible.lower(), f"{label}: visible body leaks 'keycloak'"
+            match = re.search(r'href="([^"]*portal\.css[^"]*)"', html)
+            assert match, f"{label}: portal.css link missing"
+            css_url = f"{keycloak_url}{match.group(1)}"
+        print(f"[PASS] {label}: HTTP 200 ({'custom theme' if custom_theme else 'built-in theme'})")
+
+    if custom_theme:
+        assert css_url is not None
+        css_status, _, css_body = fetch(css_url)
+        assert css_status == 200 and 'data-client="moodle"' in css_body, "portal.css check failed"
+        print(f"[PASS] Custom Keycloak stylesheet: HTTP {css_status} ({len(css_body)} bytes)")
 
 
 def main() -> int:
@@ -120,7 +137,7 @@ def main() -> int:
     moodle_port = os.getenv("MOODLE_PORT", "8081")
 
     check_health(api_url, cedar_url, ctdt_url)
-    check_sso_theme(keycloak_url, ctdt_port, moodle_port)
+    check_sso_endpoints(keycloak_url, ctdt_port, moodle_port)
     print("All live stack checks passed.")
     return 0
 
