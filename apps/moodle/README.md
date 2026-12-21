@@ -21,6 +21,6 @@ Use `resource.type = course`. Keep enrollment and instructor assignments in the 
 
 ## Local startup
 
-Run `make apps` and open http://localhost:8081. The gateway publishes port 8080. The integrated override mounts `auth_k6/` as the Moodle authentication plugin and joins the application to the Policy Lab network. Use `bash tools/moodle.sh ps` for status.
+Run `make moodle` (Moodle only) or `make apps` / `make both` (Moodle + CTDT) and open http://localhost:8081. The gateway publishes port 8080. The integrated override mounts `auth_k6/` as the Moodle authentication plugin and joins the application to the Policy Lab network. Use `bash tools/moodle.sh ps` for status.
 
 Use [the request example](../../docs/configuration.md#sample-requests) to test the lab endpoint directly.

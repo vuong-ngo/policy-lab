@@ -15,12 +15,12 @@ make integration
 make run-cases
 ```
 
-Use `make apps` to include [CTDT](apps/ctdt/README.md) and [Moodle](apps/moodle/README.md). Use `make down` to stop both stacks and retain volumes. See [configuration](docs/configuration.md) for ports, credentials and sample requests.
+Use `make ctdt` for [CTDT](apps/ctdt/README.md) only, `make moodle` for [Moodle](apps/moodle/README.md) only, or `make apps` (`make both`) to start both. Use `make down` to stop both stacks and retain volumes. See [configuration](docs/configuration.md) for ports, credentials and sample requests.
 
 ## Work on the project
 
 - [Architecture](docs/architecture/README.md) and [directory guide](docs/project-structure.md)
 - [Requirements](docs/srs-policy-lab.md), [initialization checklist](docs/initialization.md) and [shared data](data/README.md)
-- [Verification and benchmarks](tools/README.md) and [source inventory](docs/migration/path-mapping.csv)
+- [Verification and benchmarks](tools/README.md), [CI/CD pipeline](docs/ci-cd.md) and [source inventory](docs/migration/path-mapping.csv)
 - [Contribution guide](CONTRIBUTING.md), [GitHub rules](docs/rules/github-rules.md) and [security](SECURITY.md)
 - [Policy Lab license](LICENSE) and [original DACN license](docs/licenses/DACN/LICENSE)

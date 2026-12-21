@@ -10,7 +10,7 @@ fi
 if [[ ${1:-} == config ]]; then
     envfile="$lab/.env.example"
 elif [[ ! -f $envfile || ! -f $root/.runtime/moodle.env ]]; then
-    echo 'Run make apps first.' >&2
+    echo 'Run make moodle or make apps first.' >&2
     exit 1
 fi
 dc=(docker compose -p policy-lab-moodle --env-file "$envfile")
