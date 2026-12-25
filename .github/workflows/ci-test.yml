@@ -1,92 +1,24 @@
-name: CI
+name: CI Test
 
 on:
   push:
     branches: [main, develop]
+    paths-ignore: ['docs/**', '*.md', '.github/ISSUE_TEMPLATE/**', '.github/PULL_REQUEST_TEMPLATE.md', 'LICENSE']
   pull_request:
     branches: [main, develop]
-    types: [opened, edited, synchronize, reopened]
-  schedule:
-    - cron: '0 2 * * 1'
+    paths-ignore: ['docs/**', '*.md', '.github/ISSUE_TEMPLATE/**', '.github/PULL_REQUEST_TEMPLATE.md', 'LICENSE']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-test-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
 
 jobs:
-  baseline:
-    name: Baseline, Governance & Security
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      api: ${{ steps.filter.outputs.api }}
-      cedar: ${{ steps.filter.outputs.cedar }}
-      ctdt: ${{ steps.filter.outputs.ctdt }}
-      moodle: ${{ steps.filter.outputs.moodle }}
-      integration: ${{ steps.filter.outputs.integration }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Classify changed components
-        id: filter
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 tools/ci/detect_changes.py
-
-      - name: Validate PR branch, title and whitespace
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          HEAD_REF: ${{ github.head_ref }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          python3 tools/ci/check_governance.py
-          git diff --check "$BASE_SHA...$HEAD_SHA"
-
-      - name: Run host, fixture, security and theme checks
-        run: make ci-check
-
-      - name: Validate OPA Rego policies (strict)
-        run: |
-          docker run --rm \
-            -v "${{ github.workspace }}/policies/opa:/policies:ro" \
-            openpolicyagent/opa:1.0.0 \
-            check --strict /policies/policy.rego
-
-      - name: Scan working tree for secrets (Gitleaks HEAD)
-        # Uses --no-git because historical DACN commits are documented in docs/migration/results.md.
-        run: |
-          docker run --rm \
-            -v "${{ github.workspace }}:/repo:ro" \
-            zricethezav/gitleaks:v8.21.2 \
-            detect --source /repo --no-git --redact --verbose
-
-      - name: Advisory npm audit (CTDT production deps)
-        if: github.event_name == 'schedule' || steps.filter.outputs.ctdt == 'true'
-        working-directory: apps/ctdt
-        continue-on-error: true
-        run: npm audit --omit=dev --audit-level=high
-
-  decision-api:
-    name: Decision API unit & NFR tests
-    needs: baseline
-    if: github.event_name != 'schedule' && needs.baseline.outputs.api == 'true'
+  api-and-static:
+    name: Host, OPA & Decision API tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -98,7 +30,17 @@ jobs:
           cache: pip
           cache-dependency-path: services/decision-api/requirements.txt
 
-      - name: Install dependencies and run pytest
+      - name: Run host checks (Compose, Moodle & tools tests, fixtures)
+        run: make check
+
+      - name: Validate OPA Rego policies (strict)
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}/policies/opa:/policies:ro" \
+            openpolicyagent/opa:1.0.0 \
+            check --strict /policies/policy.rego
+
+      - name: Run Decision API pytest suite
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/services/decision-api
           AUDIT_JSONL_PATH: ${{ runner.temp }}/audit.jsonl
@@ -108,9 +50,7 @@ jobs:
           pytest -v -p no:cacheprovider services/decision-api/tests
 
   cedar:
-    name: Cedar Rust lint, check & tests
-    needs: baseline
-    if: github.event_name != 'schedule' && needs.baseline.outputs.cedar == 'true'
+    name: Cedar Rust tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -141,10 +81,8 @@ jobs:
         continue-on-error: true
         run: make test-cedar
 
-  ctdt:
-    name: CTDT frontend build
-    needs: baseline
-    if: github.event_name != 'schedule' && needs.baseline.outputs.ctdt == 'true'
+  frontend-and-moodle:
+    name: CTDT build & Moodle PHP lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -156,23 +94,14 @@ jobs:
           cache: npm
           cache-dependency-path: apps/ctdt/package-lock.json
 
-      - name: Install and build production bundle
+      - name: Build CTDT production bundle
         working-directory: apps/ctdt
         run: |
           npm ci
           npm run build
           test -f dist/index.html
 
-  moodle:
-    name: Moodle PHP 8.3 lint
-    needs: baseline
-    if: github.event_name != 'schedule' && needs.baseline.outputs.moodle == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Lint Moodle PHP sources
+      - name: Lint Moodle PHP 8.3 sources
         run: |
           docker run --rm \
             -v "${{ github.workspace }}/apps/moodle:/moodle:ro" \
@@ -181,13 +110,7 @@ jobs:
 
   integration:
     name: Live Integration & E2E
-    needs: [baseline, decision-api, cedar, ctdt]
-    if: >-
-      always() &&
-      github.event_name != 'schedule' &&
-      needs.baseline.outputs.integration == 'true' &&
-      !contains(needs.*.result, 'failure') &&
-      !contains(needs.*.result, 'cancelled')
+    needs: [api-and-static, cedar, frontend-and-moodle]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -229,7 +152,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Upload container logs on failure
+      - name: Collect container logs on failure
         if: failure()
         run: |
           mkdir -p /tmp/policy-lab-logs
@@ -247,21 +170,3 @@ jobs:
       - name: Tear down Docker stack
         if: always()
         run: make down
-
-  ci-gate:
-    name: CI Quality Gate
-    needs: [baseline, decision-api, cedar, ctdt, moodle, integration]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Verify all required and affected jobs passed
-        env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
-        run: |
-          echo "Job results: $RESULTS"
-          if echo "$RESULTS" | grep -qE '"(failure|cancelled)"'; then
-            echo "::error::CI Quality Gate failed."
-            exit 1
-          fi
-          echo "[PASS] CI Quality Gate passed."
