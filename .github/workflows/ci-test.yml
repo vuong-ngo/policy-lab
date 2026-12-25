@@ -46,7 +46,7 @@ jobs:
           AUDIT_JSONL_PATH: ${{ runner.temp }}/audit.jsonl
           CEDAR_POLICIES_PATH: ${{ github.workspace }}/policies/cedar/policies.cedar
         run: |
-          pip install --no-cache-dir -r services/decision-api/requirements.txt
+          pip install -r services/decision-api/requirements.txt
           pytest -v -p no:cacheprovider services/decision-api/tests
 
   cedar:
