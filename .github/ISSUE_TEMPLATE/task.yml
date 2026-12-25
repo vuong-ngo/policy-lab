@@ -1,0 +1,46 @@
+name: Task / Refactor
+description: Track a focused engineering task, refactor, or maintenance chore
+title: "[Task]: "
+labels: ["chore"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - decision-api
+        - cedar
+        - opa
+        - keycloak
+        - ctdt
+        - moodle
+        - ci-cd
+        - docs / tooling
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope & affected paths
+      description: State the single focused goal and files expected to change.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: |
+        - [ ] `make check` / relevant test suites pass
+        - [ ] No unintended behavior changes
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: hygiene
+    attributes:
+      label: Security & privacy check
+      options:
+        - label: I confirmed no secrets, credentials, or real user/school data are included.
+          required: true
