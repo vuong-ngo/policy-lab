@@ -1,6 +1,6 @@
 # Cedar authorization service
 
-> Run `make test-cedar` from the project root. See [migration results](../../docs/migration/results.md) for the original test failures.
+> Run `make test-cedar` from the project root to execute all Cedar unit and integration tests.
 
 [Architecture](../../docs/architecture/README.md) · [Shared data](../../data/README.md) · [Decision API](../decision-api/README.md)
 
@@ -12,9 +12,18 @@ Implement both business problems in Cedar. A thin HTTP service invokes the Cedar
 
 | Path from repository root | Responsibility |
 |---|---|
-| `policies/cedar/policies.cedar` | Syllabus and course grants, plus explicit prohibitions if needed |
+| `policies/cedar/policies.cedar` | Annotated syllabus and course grants (`@id("fr01_...")`, `fr03_...`, `fr05_...`) |
+| `policies/cedar/schema.cedarschema` | Strict Cedar entity and action schema |
 | `data/cedar/cedar_entities.json` | User, syllabus, and course entities derived from shared data |
-| `services/cedar/` | HTTP evaluation service, dependencies, startup, and integration tests |
+| `services/cedar/src/main.rs` | Thin binary entrypoint, CLI mode dispatch, and graceful shutdown |
+| `services/cedar/src/config.rs` | Environment variable & CLI argument resolution (`ServiceConfig`, `CliMode`) |
+| `services/cedar/src/domain.rs` | Shared `data.json` validation and direct Cedar entity conversion |
+| `services/cedar/src/policy.rs` | Startup policy catalog (`PolicyId` → display ID & reason code index) |
+| `services/cedar/src/engine.rs` | `CedarEngine` lifecycle, cached metadata, and zero-clone dynamic evaluation |
+| `services/cedar/src/http.rs` | Axum router (`GET /health`, `POST /v1/authorize`) and HTTP error mapping |
+| `services/cedar/src/audit.rs` | Structured JSON authorization audit logger |
+| `services/cedar/src/types.rs` & `error.rs` | Wire DTOs, cached entity type/action UIDs, and typed errors |
+| `services/cedar/tests/integration.rs` | Core/extended case verification, safety, dynamic entity, and HTTP tests |
 | `services/decision-api/app/engines/engine_cedar.py` | Translate the request and normalize the result |
 
 ## Proposed integration
