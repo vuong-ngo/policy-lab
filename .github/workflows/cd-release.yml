@@ -1,8 +1,9 @@
-name: CD Release
+name: CD Benchmark & Release
 
 on:
   push:
-    tags: ['v*.*.*']
+    tags:
+      - 'v*.*.*'
   workflow_dispatch:
     inputs:
       benchmark_warmup:
@@ -31,29 +32,40 @@ concurrency:
 
 jobs:
   release-verify:
-    name: Release verification & FR-08 p95 benchmark
+    name: Full verification & FR-08 p95 benchmark
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Run static checks, boot stack and execute FR-06 & E2E
+      - name: Run static checks and initialize lab configuration
         run: |
           make ci-check
           make init
-          make ctdt
-          make verify-live
-          make sync
+
+      - name: Start full integration stack with CTDT frontend
+        run: make ctdt
+
+      - name: Verify live endpoints and Keycloak OIDC login
+        run: make verify-live
+
+      - name: Sync PostgreSQL fixtures to Keycloak
+        run: make sync
+
+      - name: Run FR-06 core, extended, E2E and Decision API suites
+        run: |
           make run-cases
           make extended
           make e2e
           make test-api
 
-      - name: Run FR-08 p95 latency benchmark
+      - name: Run FR-08 p95 latency benchmark across OPA, Cedar & Keycloak
         env:
           WARMUP: ${{ inputs.benchmark_warmup || '100' }}
           ITERATIONS: ${{ inputs.benchmark_iterations || '1000' }}
@@ -64,25 +76,32 @@ jobs:
             --iterations "$ITERATIONS"
 
       - name: Optional full Moodle stack verification
-        if: inputs.verify_moodle == true
+        if: ${{ inputs.verify_moodle == true }}
         run: |
           make moodle
           curl --fail --silent --show-error --location --max-redirs 5 \
             -o /dev/null -w "Moodle gateway -> HTTP %{http_code}\n" \
             http://127.0.0.1:8081/
 
-      - name: Package evidence bundle and write Job Summary
+      - name: Package verification evidence bundle
         run: |
           mkdir -p /tmp/release-evidence
           cp evidence/FR-06/ket_qua_run_cases.md /tmp/release-evidence/FR-06-run-cases.md
           cp evidence/FR-06/ket_qua_e2e.md /tmp/release-evidence/FR-06-e2e.md
           cp evidence/FR-08/ket_qua_do_do_tre_p95.md /tmp/release-evidence/FR-08-benchmark-p95.md
+
+      - name: Write verification report to Job Summary
+        if: always()
+        run: |
           {
             echo "## Release Verification & Benchmark Summary"
-            cat /tmp/release-evidence/FR-08-benchmark-p95.md
+            if [ -f /tmp/release-evidence/FR-08-benchmark-p95.md ]; then
+              cat /tmp/release-evidence/FR-08-benchmark-p95.md
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload release evidence bundle
+        uses: actions/upload-artifact@v4
         with:
           name: release-evidence-${{ github.ref_name }}
           path: /tmp/release-evidence/
@@ -95,8 +114,9 @@ jobs:
           docker compose --profile apps ps > /tmp/release-logs/ps.txt || true
           docker compose --profile apps logs --no-color --tail=200 > /tmp/release-logs/compose.log || true
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload failure logs
         if: failure()
+        uses: actions/upload-artifact@v4
         with:
           name: release-failure-logs-${{ github.ref_name }}
           path: /tmp/release-logs
@@ -108,8 +128,9 @@ jobs:
         run: make down
 
   publish-images:
-    name: Build & publish image (${{ matrix.service }})
-    needs: release-verify
+    name: Build & publish Docker images (${{ matrix.service }})
+    needs:
+      - release-verify
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -132,47 +153,53 @@ jobs:
             dockerfile: apps/ctdt/Dockerfile
             target: ''
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Prepare GHCR owner and push mode
-        id: prep
+      - name: Prepare GHCR metadata and push mode
+        id: meta_prep
         env:
           REPO_OWNER: ${{ github.repository_owner }}
-          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          REF_NAME: ${{ github.ref }}
           PUBLISH_INPUT: ${{ inputs.publish_images }}
         run: |
-          echo "owner=$(printf '%s' "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
-          if [[ "$IS_TAG" == "true" || "$PUBLISH_INPUT" == "true" ]]; then
+          owner="$(printf '%s' "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')"
+          echo "owner=$owner" >> "$GITHUB_OUTPUT"
+          if [[ "$REF_NAME" == refs/tags/v* ]] || [[ "$PUBLISH_INPUT" == "true" ]]; then
             echo "push=true" >> "$GITHUB_OUTPUT"
           else
             echo "push=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: docker/setup-buildx-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - uses: docker/login-action@v3
-        if: steps.prep.outputs.push == 'true'
+      - name: Log in to GitHub Container Registry
+        if: steps.meta_prep.outputs.push == 'true'
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - id: meta
+      - name: Extract Docker metadata
+        id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ steps.prep.outputs.owner }}/policy-lab-${{ matrix.service }}
+          images: ghcr.io/${{ steps.meta_prep.outputs.owner }}/policy-lab-${{ matrix.service }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha,prefix=sha-
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
 
-      - uses: docker/build-push-action@v6
+      - name: Build and push image
+        uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           target: ${{ matrix.target }}
-          push: ${{ steps.prep.outputs.push == 'true' }}
+          push: ${{ steps.meta_prep.outputs.push == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.service }}
@@ -181,18 +208,22 @@ jobs:
   github-release:
     name: Create GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release-verify, publish-images]
+    needs:
+      - release-verify
+      - publish-images
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download verified evidence bundle
+        uses: actions/download-artifact@v4
         with:
           name: release-evidence-${{ github.ref_name }}
           path: release-evidence
 
-      - uses: softprops/action-gh-release@v2
+      - name: Publish GitHub Release with verification artifacts
+        uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
