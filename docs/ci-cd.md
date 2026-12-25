@@ -2,30 +2,25 @@
 
 [Project home](../README.md) · [GitHub workflow rules](rules/github-rules.md) · [Security guide](../SECURITY.md)
 
-Policy Lab uses two focused GitHub Actions workflows—**CI** and **CD Release**—backed by stdlib-only Python scripts in [tools/ci/](../tools/ci/).
+Policy Lab keeps GitHub Actions intentionally simple with two workflows—**CI Test** and **CD Release**—plus structured GitHub Issue Forms under [.github/ISSUE_TEMPLATE/](../.github/ISSUE_TEMPLATE/).
 
 ## Workflow overview
 
 | Workflow | File | Triggers | Purpose |
 |---|---|---|---|
-| **CI** | [.github/workflows/ci.yml](../.github/workflows/ci.yml) | Push & PR (`opened`, `edited`, `synchronize`, `reopened`) to `develop`/`main`, weekly Monday 02:00 UTC, manual | Unified fast-fail pipeline: PR governance, security/Gitleaks/OPA/theme baseline, path-filtered component jobs (`decision-api`, `cedar`, `ctdt`, `moodle`), fail-fast live integration & E2E, aggregated into a single `CI Quality Gate` status check |
-| **CD Release** | [.github/workflows/cd-release.yml](../.github/workflows/cd-release.yml) | Tags `v*.*.*`, manual | Full verification + FR-08 p95 benchmark (optional Moodle probe), Buildx image build/push to GHCR (`decision-api`, `cedar`, `ctdt`), and GitHub Release with attached FR-06 & FR-08 evidence |
+| **CI Test** | [.github/workflows/ci-test.yml](../.github/workflows/ci-test.yml) | Push & PR to `develop`/`main` (skipping docs-only edits), manual | Runs fast unit/build/lint jobs in parallel (`api-and-static`, `cedar`, `frontend-and-moodle`), then boots the live stack for `integration` (FR-06 core/extended + E2E) only if all fast checks pass |
+| **CD Release** | [.github/workflows/cd-release.yml](../.github/workflows/cd-release.yml) | Tags `v*.*.*`, manual | Runs full verification + FR-08 p95 benchmark (optional Moodle check), builds & pushes GHCR images (`decision-api`, `cedar`, `ctdt`), and publishes a GitHub Release with FR-06 & FR-08 evidence |
 
 ## Pipeline topology
 
 ```mermaid
 flowchart LR
-  subgraph CI["CI (ci.yml)"]
-    BASE["baseline\n(detect_changes · PR rules · make ci-check\nOPA strict · Gitleaks · npm audit)"]
-    API["decision-api\n(pytest + NFR)"]
+  subgraph CI["CI Test (ci-test.yml)"]
+    API["api-and-static\n(make check · OPA strict · pytest)"]
     CED["cedar\n(clippy · --check · safety tests)"]
-    FE["ctdt\n(npm ci · vite build)"]
-    MD["moodle\n(PHP 8.3 lint)"]
+    FE["frontend-and-moodle\n(CTDT Vite build · Moodle PHP 8.3 lint)"]
     E2E["integration\n(make ctdt · verify-live · sync\nrun-cases · extended · e2e)"]
-    GATE["CI Quality Gate"]
-    BASE --> API & CED & FE & MD
-    BASE & API & CED & FE --> E2E
-    BASE & API & CED & FE & MD & E2E --> GATE
+    API & CED & FE --> E2E
   end
 
   subgraph CD["CD Release (cd-release.yml · tag v*.*.*)"]
@@ -36,43 +31,24 @@ flowchart LR
   end
 ```
 
-## Reusable CI scripts (`tools/ci/`)
+## GitHub templates
 
-| Script | Responsibility |
-|---|---|
-| `check_governance.py` | Enforces `docs/rules/github-rules.md` branch rules and Conventional Commit PR titles |
-| `check_security.py` | Checks forbidden tracked files, Keycloak realm hygiene, and NFR-01 patterns |
-| `check_themes.py` | Validates Moodle Boost SCSS braces and custom Keycloak `loginTheme` files (passes cleanly on built-in themes) |
-| `detect_changes.py` | Classifies changed PR files into affected component outputs (`api`, `cedar`, `ctdt`, `moodle`, `integration`) |
-| `verify_live_stack.py` | Verifies `/health` endpoints and live Keycloak PKCE login rendering for both custom and built-in themes |
+- **Pull Request template:** [.github/PULL_REQUEST_TEMPLATE.md](../.github/PULL_REQUEST_TEMPLATE.md)
+- **Issue templates:** [.github/ISSUE_TEMPLATE/](../.github/ISSUE_TEMPLATE/)
+  - `bug_report.yml` — Bug reports (component, reproduction steps, expected vs actual, privacy check)
+  - `feature_request.yml` — Feature & policy proposals (motivation, proposed solution, acceptance criteria)
+  - `task.yml` — Refactors, chores, and engineering tasks
+  - `config.yml` — Disables blank issues and links to [SECURITY.md](../SECURITY.md)
 
-## Key optimizations & design decisions
-
-- **Single baseline VM for fast checks**: PR governance, change detection, `make ci-check`, strict OPA Rego, and Gitleaks run in one `baseline` job instead of three separate workflows, avoiding redundant checkouts and VM boot overhead.
-- **Fail-fast, path-filtered live integration**: `integration` only runs when `detect_changes.py` reports `integration=true` (skipping docs-only and Moodle-only PRs) and only after `baseline`, `decision-api`, `cedar`, and `ctdt` succeed—avoiding wasted Docker Compose runs on broken lint or unit tests.
-- **No duplicate test execution**: `moodle` only runs PHP 8.3 syntax lint (`make test-moodle` already ran in `baseline`), and `integration` skips re-running `make test-api` (`decision-api` already runs `pytest`).
-- **Cedar verification**: `cedar` enforces `cargo clippy --locked --all-targets -- -D warnings`, `--check`, and baseline safety tests; full `make test-cedar` runs as a non-blocking diagnostic step until `refactor/cedar-service` merges into `develop`.
-- **Lightweight weekly schedule**: Monday 02:00 UTC cron runs `baseline` (security, Gitleaks, `make ci-check`, advisory `npm audit`) without booting the live integration stack.
-- **Single branch-protection gate**: `CI Quality Gate` aggregates every job result cleanly via `toJSON(needs.*.result)`.
-
-## Recommended GitHub branch protection rules
-
-Configure branch protection on GitHub (`Settings -> Branches`) for both `develop` and `main`:
-
-- Require a pull request before merging (at least 1 approving review).
-- Require the single stable status check:
-  - `CI Quality Gate`
-- Disallow force pushes and branch deletion.
-
-## Reproduce CI/CD locally
+## Reproduce locally
 
 ```bash
-# Static, security, theme & unit checks
-make ci-check
+# Fast static, unit & build checks
+make check
 make test-cedar
 make test-api
 
-# Full live stack verification
+# Full live integration & E2E
 make ctdt
 make verify-live
 make sync
