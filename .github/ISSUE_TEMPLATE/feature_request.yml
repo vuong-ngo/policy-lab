@@ -1,0 +1,54 @@
+name: Feature Request
+description: Propose a new policy rule, integration, UI improvement, or test capability
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Target component
+      options:
+        - decision-api
+        - cedar
+        - opa
+        - keycloak
+        - ctdt
+        - moodle
+        - ci-cd
+        - docs / tooling
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: Motivation & goal
+      description: What problem does this solve or what requirement (e.g. FR/NFR) does it address?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Outline the planned changes and affected paths.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: |
+        - [ ] Unit / integration tests added and passing
+        - [ ] Documentation updated (if applicable)
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: hygiene
+    attributes:
+      label: Security & privacy check
+      options:
+        - label: I confirmed no secrets, credentials, or real user/school data are included.
+          required: true
