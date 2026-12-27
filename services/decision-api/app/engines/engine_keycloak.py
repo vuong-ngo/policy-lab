@@ -1,10 +1,12 @@
 import os
 import time
-from typing import Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import httpx
 
 from app.errors import EngineUnavailableError
+
+STATEFUL_SYLLABUS_ACTIONS = frozenset({"edit", "submit", "approve", "reject", "revise"})
 
 
 class EngineKeycloak:
@@ -118,19 +120,38 @@ class EngineKeycloak:
         elapsed_ms = (time.perf_counter() - start_time) * 1000.0
         return resp, elapsed_ms
 
+    @staticmethod
+    def resolve_scope(
+        action: str,
+        resource_type: str,
+        facts: Optional[Dict[str, Any]] = None,
+    ) -> Optional[str]:
+        if resource_type.lower() == "syllabus" and action in STATEFUL_SYLLABUS_ACTIONS:
+            res = (facts or {}).get("resource")
+            if not res:
+                return None
+            status = res.get("status", "draft")
+            return f"{action}:{status}"
+        return action
+
     def authorize(
         self,
         subject: str,
         action: str,
         resource_type: str,
         resource_id: str,
+        facts: Optional[Dict[str, Any]] = None,
         bearer_token: Optional[str] = None,
     ) -> Tuple[str, float]:
         token = bearer_token or self.get_user_token(subject)
         if not token:
             return "deny", 0.0
 
-        permission_str = f"{resource_id}#{action}"
+        scope = self.resolve_scope(action, resource_type, facts)
+        if not scope:
+            return "deny", 0.0
+
+        permission_str = f"{resource_id}#{scope}"
         resp, elapsed_ms = self._call_uma_decision(token, permission_str)
 
         if resp.status_code == 401 and bearer_token is None:

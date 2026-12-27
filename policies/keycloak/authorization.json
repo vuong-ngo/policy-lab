@@ -9,12 +9,22 @@
       "attributes": {},
       "uris": [],
       "scopes": [
-        {
-          "name": "view"
-        },
-        {
-          "name": "edit"
-        }
+        { "name": "view" },
+        { "name": "edit:draft" },
+        { "name": "edit:pending" },
+        { "name": "edit:approved" },
+        { "name": "submit:draft" },
+        { "name": "submit:pending" },
+        { "name": "submit:approved" },
+        { "name": "approve:draft" },
+        { "name": "approve:pending" },
+        { "name": "approve:approved" },
+        { "name": "reject:draft" },
+        { "name": "reject:pending" },
+        { "name": "reject:approved" },
+        { "name": "revise:draft" },
+        { "name": "revise:pending" },
+        { "name": "revise:approved" }
       ],
       "icon_uri": ""
     },
@@ -25,12 +35,22 @@
       "attributes": {},
       "uris": [],
       "scopes": [
-        {
-          "name": "view"
-        },
-        {
-          "name": "edit"
-        }
+        { "name": "view" },
+        { "name": "edit:draft" },
+        { "name": "edit:pending" },
+        { "name": "edit:approved" },
+        { "name": "submit:draft" },
+        { "name": "submit:pending" },
+        { "name": "submit:approved" },
+        { "name": "approve:draft" },
+        { "name": "approve:pending" },
+        { "name": "approve:approved" },
+        { "name": "reject:draft" },
+        { "name": "reject:pending" },
+        { "name": "reject:approved" },
+        { "name": "revise:draft" },
+        { "name": "revise:pending" },
+        { "name": "revise:approved" }
       ],
       "icon_uri": ""
     },
@@ -41,12 +61,8 @@
       "attributes": {},
       "uris": [],
       "scopes": [
-        {
-          "name": "view"
-        },
-        {
-          "name": "edit"
-        }
+        { "name": "view" },
+        { "name": "edit" }
       ],
       "icon_uri": ""
     },
@@ -57,12 +73,8 @@
       "attributes": {},
       "uris": [],
       "scopes": [
-        {
-          "name": "view"
-        },
-        {
-          "name": "edit"
-        }
+        { "name": "view" },
+        { "name": "edit" }
       ],
       "icon_uri": ""
     }
@@ -77,6 +89,27 @@
       "config": {
         "fetchRoles": "false",
         "roles": "[{\"id\":\"giang_vien\",\"required\":false}]"
+      }
+    },
+    {
+      "name": "pol-truong-khoa",
+      "description": "",
+      "type": "role",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "fetchRoles": "false",
+        "roles": "[{\"id\":\"truong_khoa\",\"required\":false}]"
+      }
+    },
+    {
+      "name": "pol-gv-or-tk",
+      "description": "Allow either lecturer or department head",
+      "type": "aggregate",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "applyPolicies": "[\"pol-giang-vien\",\"pol-truong-khoa\"]"
       }
     },
     {
@@ -142,25 +175,99 @@
       }
     },
     {
-      "name": "perm-dc-cntt",
-      "description": "",
-      "type": "resource",
+      "name": "perm-dc-cntt-view",
+      "description": "Same-department lecturer or department head can view DC-CNTT-001",
+      "type": "scope",
       "logic": "POSITIVE",
       "decisionStrategy": "UNANIMOUS",
       "config": {
         "resources": "[\"DC-CNTT-001\"]",
+        "scopes": "[\"view\"]",
+        "applyPolicies": "[\"pol-khoa-cntt\",\"pol-gv-or-tk\"]"
+      }
+    },
+    {
+      "name": "perm-dc-cntt-draft-gv",
+      "description": "Same-department lecturer can edit or submit DC-CNTT-001 while draft",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "resources": "[\"DC-CNTT-001\"]",
+        "scopes": "[\"edit:draft\",\"submit:draft\"]",
         "applyPolicies": "[\"pol-khoa-cntt\",\"pol-giang-vien\"]"
       }
     },
     {
-      "name": "perm-dc-toan",
-      "description": "",
-      "type": "resource",
+      "name": "perm-dc-cntt-pending-tk",
+      "description": "Same-department head can approve or reject DC-CNTT-001 while pending",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "resources": "[\"DC-CNTT-001\"]",
+        "scopes": "[\"approve:pending\",\"reject:pending\"]",
+        "applyPolicies": "[\"pol-khoa-cntt\",\"pol-truong-khoa\"]"
+      }
+    },
+    {
+      "name": "perm-dc-cntt-approved-tk",
+      "description": "Same-department head can revise DC-CNTT-001 while approved",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "resources": "[\"DC-CNTT-001\"]",
+        "scopes": "[\"revise:approved\"]",
+        "applyPolicies": "[\"pol-khoa-cntt\",\"pol-truong-khoa\"]"
+      }
+    },
+    {
+      "name": "perm-dc-toan-view",
+      "description": "Same-department lecturer or department head can view DC-TOAN-001",
+      "type": "scope",
       "logic": "POSITIVE",
       "decisionStrategy": "UNANIMOUS",
       "config": {
         "resources": "[\"DC-TOAN-001\"]",
+        "scopes": "[\"view\"]",
+        "applyPolicies": "[\"pol-khoa-toan\",\"pol-gv-or-tk\"]"
+      }
+    },
+    {
+      "name": "perm-dc-toan-draft-gv",
+      "description": "Same-department lecturer can edit or submit DC-TOAN-001 while draft",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "resources": "[\"DC-TOAN-001\"]",
+        "scopes": "[\"edit:draft\",\"submit:draft\"]",
         "applyPolicies": "[\"pol-khoa-toan\",\"pol-giang-vien\"]"
+      }
+    },
+    {
+      "name": "perm-dc-toan-pending-tk",
+      "description": "Same-department head can approve or reject DC-TOAN-001 while pending",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "resources": "[\"DC-TOAN-001\"]",
+        "scopes": "[\"approve:pending\",\"reject:pending\"]",
+        "applyPolicies": "[\"pol-khoa-toan\",\"pol-truong-khoa\"]"
+      }
+    },
+    {
+      "name": "perm-dc-toan-approved-tk",
+      "description": "Same-department head can revise DC-TOAN-001 while approved",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "resources": "[\"DC-TOAN-001\"]",
+        "scopes": "[\"revise:approved\"]",
+        "applyPolicies": "[\"pol-khoa-toan\",\"pol-truong-khoa\"]"
       }
     },
     {
@@ -213,14 +320,23 @@
     }
   ],
   "scopes": [
-    {
-      "name": "view",
-      "iconUri": ""
-    },
-    {
-      "name": "edit",
-      "iconUri": ""
-    }
+    { "name": "view", "iconUri": "" },
+    { "name": "edit", "iconUri": "" },
+    { "name": "edit:draft", "iconUri": "" },
+    { "name": "edit:pending", "iconUri": "" },
+    { "name": "edit:approved", "iconUri": "" },
+    { "name": "submit:draft", "iconUri": "" },
+    { "name": "submit:pending", "iconUri": "" },
+    { "name": "submit:approved", "iconUri": "" },
+    { "name": "approve:draft", "iconUri": "" },
+    { "name": "approve:pending", "iconUri": "" },
+    { "name": "approve:approved", "iconUri": "" },
+    { "name": "reject:draft", "iconUri": "" },
+    { "name": "reject:pending", "iconUri": "" },
+    { "name": "reject:approved", "iconUri": "" },
+    { "name": "revise:draft", "iconUri": "" },
+    { "name": "revise:pending", "iconUri": "" },
+    { "name": "revise:approved", "iconUri": "" }
   ],
   "decisionStrategy": "UNANIMOUS"
 }
