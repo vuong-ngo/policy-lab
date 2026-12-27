@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help init config check ci-check lint test test-moodle test-api test-cedar up integration ctdt moodle apps both down run-cases extended e2e bench sync verify-live clean
+.PHONY: help init config check ci-check lint test test-moodle test-api test-cedar up integration ctdt moodle apps both down run-cases run-workflow extended e2e bench sync verify-live clean
 
 PYTHON ?= python3
 COMPOSE := docker compose
@@ -78,6 +78,9 @@ down:
 
 run-cases:
 	$(RUNNER) tools.runner.run_cases
+
+run-workflow:
+	$(RUNNER) tools.runner.run_workflow_cases
 
 extended:
 	$(RUNNER) tools.runner.run_cases --include-extended
