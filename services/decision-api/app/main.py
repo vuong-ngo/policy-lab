@@ -12,7 +12,7 @@ from app.decision_core import decision_core
 from app.errors import EngineUnavailableError
 from app.models import AuthenticatedDecisionRequest, DecisionRequest, DecisionResponse
 from app.pep import ForbiddenDecisionError, resolve_engine
-from app.routers import bench, courses, lab, logs, me, syllabi
+from app.routers import courses, lab, me, syllabi
 
 
 @asynccontextmanager
@@ -172,6 +172,4 @@ def authorize_with_jwt(
 app.include_router(me.router)
 app.include_router(syllabi.router)
 app.include_router(courses.router)
-app.include_router(logs.router)
-app.include_router(bench.router)
 app.include_router(lab.router)
