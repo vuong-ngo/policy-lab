@@ -11,14 +11,14 @@ Run commands from the root. Use Python 3.10+, Bash, Make and Docker Compose with
 3. Choose `DEFAULT_ENGINE` from `opa`, `cedar` and `keycloak`. Edit ports before first startup. Run `make init` again after edits to refresh the import. Keycloak imports a new realm on first startup. For an existing volume, reconcile changes in the running realm as well.
 4. Start the desired profile. Use `localhost` for browser login so the issuer matches the API configuration. The lab includes an unauthenticated runner endpoint. Keep it on loopback.
 
-The Keycloak administrator uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PASSWORD`. The six synthetic users share `LAB_DEMO_PASSWORD`. Use `LAB_ADMIN_KEY` only for lab administration. Keep `.env`, `.runtime/`, `apps/moodle/.env`, logs and expanded Compose output private.
+The Keycloak administrator uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PASSWORD`. The six synthetic users share `LAB_DEMO_PASSWORD`. Use `LAB_ADMIN_KEY` only for lab administration. Grafana uses `admin` with `GRAFANA_ADMIN_PASSWORD` and queries PostgreSQL via the read-only role `grafana_ro` (`GRAFANA_DB_PASSWORD`). On a machine with an existing `.env` and PostgreSQL volume, add both Grafana password keys to `.env`, recreate `postgres` with `docker compose --profile integration up -d postgres` (do not use `restart`), then run `docker compose --profile integration exec -T postgres /docker-entrypoint-initdb.d/03-grafana-ro.sh` and `docker compose --profile integration up -d grafana`. Keep `.env`, `.runtime/`, `apps/moodle/.env`, logs and expanded Compose output private.
 
 ## Profiles
 
 | Command | Services |
 |---|---|
 | `make up` | OPA and Keycloak |
-| `make integration` | Adds PostgreSQL, Cedar and the Decision API |
+| `make integration` | Adds PostgreSQL, Cedar, the Decision API and Grafana |
 | `make ctdt` | Integration stack with CTDT only |
 | `make moodle` | Integration stack with Moodle only (configure, startup and seed) |
 | `make apps` / `make both` | Integration stack with both CTDT and Moodle |
@@ -36,6 +36,7 @@ Moodle uses its own Compose project and connects to `policy-lab_default`. See `b
 | OPA | `OPA_PORT` | 8181 | `opa:8181` |
 | Cedar | `CEDAR_PORT` | 8282 | `cedar:8182` |
 | Keycloak | `KEYCLOAK_PORT` | 8080 | `keycloak:8080` |
+| Grafana | `GRAFANA_PORT` | 3000 | `grafana:3000` |
 
 ## Sample requests
 
