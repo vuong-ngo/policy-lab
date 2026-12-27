@@ -47,6 +47,10 @@ pub struct HealthResponse {
 pub enum ActionKind {
     View,
     Edit,
+    Submit,
+    Approve,
+    Reject,
+    Revise,
 }
 
 impl ActionKind {
@@ -54,8 +58,12 @@ impl ActionKind {
         match raw {
             "view" => Ok(Self::View),
             "edit" => Ok(Self::Edit),
+            "submit" => Ok(Self::Submit),
+            "approve" => Ok(Self::Approve),
+            "reject" => Ok(Self::Reject),
+            "revise" => Ok(Self::Revise),
             other => Err(AuthzError::InvalidInput(format!(
-                "unsupported action '{other}'; expected 'view' or 'edit'"
+                "unsupported action '{other}'; expected one of 'view', 'edit', 'submit', 'approve', 'reject', 'revise'"
             ))),
         }
     }
@@ -64,6 +72,10 @@ impl ActionKind {
     pub fn entity_uid(self) -> &'static EntityUid {
         static VIEW_UID: OnceLock<EntityUid> = OnceLock::new();
         static EDIT_UID: OnceLock<EntityUid> = OnceLock::new();
+        static SUBMIT_UID: OnceLock<EntityUid> = OnceLock::new();
+        static APPROVE_UID: OnceLock<EntityUid> = OnceLock::new();
+        static REJECT_UID: OnceLock<EntityUid> = OnceLock::new();
+        static REVISE_UID: OnceLock<EntityUid> = OnceLock::new();
 
         match self {
             Self::View => VIEW_UID.get_or_init(|| {
@@ -76,6 +88,30 @@ impl ActionKind {
                 EntityUid::from_type_name_and_id(
                     action_entity_type().clone(),
                     EntityId::new("edit"),
+                )
+            }),
+            Self::Submit => SUBMIT_UID.get_or_init(|| {
+                EntityUid::from_type_name_and_id(
+                    action_entity_type().clone(),
+                    EntityId::new("submit"),
+                )
+            }),
+            Self::Approve => APPROVE_UID.get_or_init(|| {
+                EntityUid::from_type_name_and_id(
+                    action_entity_type().clone(),
+                    EntityId::new("approve"),
+                )
+            }),
+            Self::Reject => REJECT_UID.get_or_init(|| {
+                EntityUid::from_type_name_and_id(
+                    action_entity_type().clone(),
+                    EntityId::new("reject"),
+                )
+            }),
+            Self::Revise => REVISE_UID.get_or_init(|| {
+                EntityUid::from_type_name_and_id(
+                    action_entity_type().clone(),
+                    EntityId::new("revise"),
                 )
             }),
         }
