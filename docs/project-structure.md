@@ -31,7 +31,8 @@ policy-lab/
 │   ├── opa/                         OPA configuration guide
 │   ├── cedar/                       Cedar HTTP evaluator service, build, and tests
 │   ├── keycloak/                    Keycloak synchronization script
-│   └── postgres/                    Schema, seed and migrations
+│   ├── postgres/                    Schema, seed and migrations
+│   └── grafana/                     Grafana guide, datasource and dashboard provisioning
 │
 ├── policies/                        Policy definitions separated from deployment config
 │   ├── opa/                         Rego policy files and native policy tests

@@ -15,35 +15,7 @@ make integration
 make run-cases
 ```
 
-Use `make ctdt` for [CTDT](apps/ctdt/README.md) only, `make moodle` for [Moodle](apps/moodle/README.md) only, or `make apps` (`make both`) to start both. Use `make down` to stop both stacks and retain volumes. See [configuration](docs/configuration.md) for ports, credentials and sample requests.
-
-## Monitoring with Grafana
-
-`make integration`, `make ctdt`, `make moodle`, and `make apps` start Grafana at `http://localhost:3000` (configured via `GRAFANA_PORT`). Sign in with username `admin` and the `GRAFANA_ADMIN_PASSWORD` value from your local `.env`.
-
-Grafana connects to PostgreSQL using the read-only role `grafana_ro` (`GRAFANA_DB_PASSWORD`) and provisions two dashboards:
-
-- **Nhật ký quyết định (IF-05 / FR-07):** summary counters (`allow`, `deny`, `error`) and recent `decision_log` records, filterable by source (`app`, `runner`), engine, and decision.
-- **Độ trễ p50 / p90 / p95 (FR-08):** bar charts and tables comparing the latest `benchmark_run` per engine plus the last 30 runs. Run `make bench` to generate latency data.
-
-Latency definitions shown in the dashboards:
-
-- **Milestone A (Mốc A, `latency_ms`):** time spent calling the selected authorization engine.
-- **Milestone B (Mốc B, `end_to_end_ms`):** time to load data from PostgreSQL and call the engine (excluding browser network time).
-- **P50 / P90 / P95:** 50th, 90th, and 95th percentiles — 50%, 90%, or 95% of measured calls complete at or below that value.
-
-### Upgrading an existing `.env` and PostgreSQL volume
-
-`make init` preserves an existing `.env`, and PostgreSQL only runs `/docker-entrypoint-initdb.d/` scripts on a new volume. If your machine already had `.env` and `postgres-data` before Grafana was added:
-
-1. Add `GRAFANA_ADMIN_PASSWORD`, `GRAFANA_DB_PASSWORD`, and (optionally) `GRAFANA_PORT=3000` to `.env` using random hexadecimal secrets (for example, `openssl rand -hex 16`).
-2. Recreate the `postgres` container with `docker compose ... up -d` (**do not** use `docker compose restart`, because `restart` does not apply updated `.env` variables or new volume mounts), run the idempotent read-only role script, and start Grafana:
-
-```bash
-docker compose --profile integration up -d postgres
-docker compose --profile integration exec -T postgres /docker-entrypoint-initdb.d/03-grafana-ro.sh
-docker compose --profile integration up -d grafana
-```
+Use `make ctdt` for [CTDT](apps/ctdt/README.md) only, `make moodle` for [Moodle](apps/moodle/README.md) only, or `make apps` (`make both`) to start both. Use `make down` to stop both stacks and retain volumes. Open [Grafana](services/grafana/README.md) at `http://localhost:3000` to view decision logs and latency dashboards. See [configuration](docs/configuration.md) for ports, credentials and sample requests.
 
 ## Work on the project
 
