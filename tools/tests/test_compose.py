@@ -22,7 +22,7 @@ class ComposeTests(unittest.TestCase):
         self.assertTrue(lms["networks"]["default"]["external"])
         self.assertEqual(lms["services"]["moodle"]["environment"]["K6_API_URL"], "http://decision-api:8000")
         expected = {"ctdt": "8082", "keycloak": "8080", "opa": "8181", "cedar": "8282",
-                    "decision-api": "8000", "gateway": "8081"}
+                    "decision-api": "8000", "gateway": "8081", "grafana": "3000"}
         services = {**main["services"], **lms["services"]}
         ports = {name: str(p["published"]) for name, svc in services.items() for p in svc.get("ports", [])}
         self.assertEqual(ports, expected)

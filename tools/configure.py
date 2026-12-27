@@ -7,7 +7,7 @@ from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ("KEYCLOAK_ADMIN_PASSWORD", "KEYCLOAK_CLIENT_SECRET", "LAB_DEMO_PASSWORD",
-           "LAB_ADMIN_KEY", "POSTGRES_PASSWORD")
+           "LAB_ADMIN_KEY", "POSTGRES_PASSWORD", "GRAFANA_ADMIN_PASSWORD", "GRAFANA_DB_PASSWORD")
 
 
 def configure(root=ROOT):
@@ -28,6 +28,8 @@ def configure(root=ROOT):
     for name in ("CTDT_PORT", "MOODLE_PORT", "KEYCLOAK_PORT"):
         if not 1 <= int(settings[name]) <= 65535:
             raise SystemExit(f"Invalid {name}")
+    if "GRAFANA_PORT" in settings and not 1 <= int(settings["GRAFANA_PORT"]) <= 65535:
+        raise SystemExit("Invalid GRAFANA_PORT")
     runtime = root / ".runtime"
     runtime.mkdir(mode=0o700, exist_ok=True)
     runtime.chmod(0o700)
