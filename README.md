@@ -15,7 +15,7 @@ make integration
 make run-cases
 ```
 
-Use `make ctdt` for [CTDT](apps/ctdt/README.md) only, `make moodle` for [Moodle](apps/moodle/README.md) only, or `make apps` (`make both`) to start both. Use `make down` to stop both stacks and retain volumes. See [configuration](docs/configuration.md) for ports, credentials and sample requests.
+Use `make ctdt` for [CTDT](apps/ctdt/README.md) only, `make moodle` for [Moodle](apps/moodle/README.md) only, or `make apps` (`make both`) to start both. Use `make down` to stop both stacks and retain volumes. Open [Grafana](services/grafana/README.md) at `http://localhost:3000` to view decision logs and latency dashboards. See [configuration](docs/configuration.md) for ports, credentials and sample requests.
 
 ## Work on the project
 
