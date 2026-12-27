@@ -4,9 +4,6 @@ import {
   LayoutDashboard,
   BookOpen,
   GraduationCap,
-  ScrollText,
-  Gauge,
-  KeyRound,
   LogOut,
   User,
 } from 'lucide-react';
@@ -15,9 +12,6 @@ import { apiRequest } from './api/client';
 import LoginView from './components/LoginView';
 import OverviewTab from './components/OverviewTab';
 import ResourcesTab from './components/ResourcesTab';
-import LogsTab from './components/LogsTab';
-import BenchmarkTab from './components/BenchmarkTab';
-import LabAdminTab from './components/LabAdminTab';
 
 export default function App() {
   const { labMode } = getAppConfig();
@@ -29,10 +23,7 @@ export default function App() {
 
   const [profile, setProfile] = useState(null);
   const [syllabi, setSyllabi] = useState([]);
-  const [courses, setCourses] = useState([]);
-  const [catalog, setCatalog] = useState({ syllabi: [], courses: [] });
-  const [logs, setLogs] = useState([]);
-  const [benchmarks, setBenchmarks] = useState([]);
+  const [catalog, setCatalog] = useState({ syllabi: [] });
 
   const handleUnauthorized = useCallback(() => {
     setAuthenticated(false);
@@ -41,18 +32,12 @@ export default function App() {
 
   const loadAllData = useCallback(async (selectedEngine) => {
     try {
-      const [meRes, sylRes, crsRes, logRes, benchRes] = await Promise.all([
+      const [meRes, sylRes] = await Promise.all([
         apiRequest('/api/me', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
         apiRequest('/api/syllabi', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/courses', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/logs?source=app&limit=100', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/benchmark', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
       ]);
       setProfile(meRes);
       setSyllabi(sylRes.items || []);
-      setCourses(crsRes.items || []);
-      setLogs(logRes.items || []);
-      setBenchmarks(benchRes.latest || []);
 
       if (labMode) {
         const [catRes, engRes] = await Promise.all([
@@ -109,13 +94,13 @@ export default function App() {
     return <LoginView authError={authError} />;
   }
 
+  const moodleUrl =
+    window.__APP_CONFIG__?.MOODLE_URL || import.meta.env.VITE_MOODLE_URL || 'http://localhost:8081';
+
   const navItems = [
     { id: 'overview', label: 'Trang chủ', icon: LayoutDashboard },
     { id: 'syllabi', label: 'Đề cương (CTĐT)', icon: BookOpen },
-    { id: 'courses', label: 'Môn học (LMS)', icon: GraduationCap },
-    { id: 'logs', label: 'Nhật ký quyết định', icon: ScrollText },
-    { id: 'benchmark', label: 'Độ trễ P95', icon: Gauge },
-    ...(labMode ? [{ id: 'lab', label: 'Quản trị Lab', icon: KeyRound }] : []),
+    { id: 'moodle', label: 'Môn học (LMS)', icon: GraduationCap, href: moodleUrl },
   ];
 
   const currentNav = navItems.find((n) => n.id === activeTab);
@@ -138,6 +123,21 @@ export default function App() {
         <nav className="nav-list">
           {navItems.map((item) => {
             const Icon = item.icon;
+            if (item.href) {
+              return (
+                <a
+                  key={item.id}
+                  className="nav-btn"
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <Icon size={17} />
+                  {item.label}
+                </a>
+              );
+            }
             return (
               <button
                 key={item.id}
@@ -202,15 +202,6 @@ export default function App() {
               </div>
             )}
 
-            <a
-              className="btn btn-outline"
-              href={window.__APP_CONFIG__?.MOODLE_URL || import.meta.env.VITE_MOODLE_URL || 'http://localhost:8081'}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Mở Moodle LMS
-            </a>
-
             <div className="user-pill">
               <User size={15} />
               <span>
@@ -233,9 +224,7 @@ export default function App() {
             <OverviewTab
               profile={profile}
               syllabiCount={syllabi.length}
-              coursesCount={courses.length}
-              logs={logs}
-              benchmarks={benchmarks}
+              moodleUrl={moodleUrl}
               activeEngine={engine}
               onNavigate={setActiveTab}
             />
@@ -248,39 +237,6 @@ export default function App() {
               items={syllabi}
               catalog={catalog.syllabi || []}
               activeEngine={engine}
-              onUnauthorized={handleUnauthorized}
-              onActionCompleted={() => loadAllData(engine)}
-            />
-          )}
-
-          {activeTab === 'courses' && (
-            <ResourcesTab
-              kind="course"
-              title="Môn học LMS"
-              items={courses}
-              catalog={catalog.courses || []}
-              activeEngine={engine}
-              onUnauthorized={handleUnauthorized}
-              onActionCompleted={() => loadAllData(engine)}
-            />
-          )}
-
-          {activeTab === 'logs' && (
-            <LogsTab
-              logs={logs}
-              onRefresh={() => loadAllData(engine)}
-            />
-          )}
-
-          {activeTab === 'benchmark' && (
-            <BenchmarkTab
-              benchmarks={benchmarks}
-              onRefresh={() => loadAllData(engine)}
-            />
-          )}
-
-          {activeTab === 'lab' && labMode && (
-            <LabAdminTab
               onUnauthorized={handleUnauthorized}
               onActionCompleted={() => loadAllData(engine)}
             />
