@@ -71,7 +71,7 @@ def check():
     cfg = json.loads(subprocess.check_output(
         ["docker", "compose", "--profile", "*", "config", "--format", "json"], cwd=ROOT))
     services = cfg["services"]
-    assert set(services) == {"postgres", "opa", "keycloak", "cedar", "decision-api", "ctdt", "runner"}
+    assert set(services) == {"postgres", "opa", "keycloak", "cedar", "decision-api", "ctdt", "runner", "grafana"}
     assert cfg["name"] == "policy-lab"
     assert {s for s, svc in services.items() if any(
         mount["target"] == "/app/data" for mount in svc.get("volumes", [])

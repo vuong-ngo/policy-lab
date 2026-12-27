@@ -1,0 +1,167 @@
+{
+  "uid": "policy-lab-decision-log",
+  "title": "Nhật ký quyết định (IF-05 / FR-07)",
+  "tags": ["policy-lab", "audit", "FR-07"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "editable": false,
+  "templating": {
+    "list": [
+      {
+        "name": "source",
+        "label": "Nguồn",
+        "type": "custom",
+        "query": "app,runner",
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "app", "value": ["app"] },
+        "options": [
+          { "text": "All", "value": "$__all", "selected": false },
+          { "text": "app", "value": "app", "selected": true },
+          { "text": "runner", "value": "runner", "selected": false }
+        ]
+      },
+      {
+        "name": "engine",
+        "label": "Engine",
+        "type": "custom",
+        "query": "opa,cedar,keycloak",
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": ["$__all"] },
+        "options": [
+          { "text": "All", "value": "$__all", "selected": true },
+          { "text": "opa", "value": "opa", "selected": false },
+          { "text": "cedar", "value": "cedar", "selected": false },
+          { "text": "keycloak", "value": "keycloak", "selected": false }
+        ]
+      },
+      {
+        "name": "decision",
+        "label": "Kết quả",
+        "type": "custom",
+        "query": "allow,deny,error",
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": ["$__all"] },
+        "options": [
+          { "text": "All", "value": "$__all", "selected": true },
+          { "text": "allow", "value": "allow", "selected": false },
+          { "text": "deny", "value": "deny", "selected": false },
+          { "text": "error", "value": "error", "selected": false }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Tổng số quyết định",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "policylab-postgres" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS total FROM decision_log WHERE purpose != 'list_filter' AND source IN ($source) AND engine IN ($engine) AND decision IN ($decision)"
+        }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "blue" } }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Allow",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "policylab-postgres" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS allow_count FROM decision_log WHERE purpose != 'list_filter' AND decision = 'allow' AND source IN ($source) AND engine IN ($engine) AND decision IN ($decision)"
+        }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Deny",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "policylab-postgres" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS deny_count FROM decision_log WHERE purpose != 'list_filter' AND decision = 'deny' AND source IN ($source) AND engine IN ($engine) AND decision IN ($decision)"
+        }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "red" } }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Error",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "policylab-postgres" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS error_count FROM decision_log WHERE purpose != 'list_filter' AND decision = 'error' AND source IN ($source) AND engine IN ($engine) AND decision IN ($decision)"
+        }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } }, "overrides": [] }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Nhật ký quyết định phân quyền (IF-05 / FR-07)",
+      "gridPos": { "h": 18, "w": 24, "x": 0, "y": 4 },
+      "datasource": { "type": "postgres", "uid": "policylab-postgres" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ts AS \"Thời điểm\", subject AS \"Chủ thể\", action AS \"Action\", resource_type || ':' || resource_id AS \"Tài nguyên\", decision AS \"Kết quả\", reason AS \"Lý do (NFR-04)\", UPPER(engine) AS \"Engine\", ROUND(latency_ms::numeric, 3) AS \"Engine (A) ms\", ROUND(end_to_end_ms::numeric, 3) AS \"Core (B) ms\", ROUND(request_total_ms::numeric, 3) AS \"Request (C) ms\", source AS \"Nguồn\" FROM decision_log WHERE purpose != 'list_filter' AND source IN ($source) AND engine IN ($engine) AND decision IN ($decision) ORDER BY id DESC LIMIT 200"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "footer": { "show": false }
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Kết quả" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "allow": { "color": "green", "index": 0 },
+                      "deny": { "color": "red", "index": 1 },
+                      "error": { "color": "orange", "index": 2 }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
