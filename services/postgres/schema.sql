@@ -24,6 +24,13 @@ CREATE TABLE IF NOT EXISTS syllabus (
     khoa_ma VARCHAR(32) NOT NULL REFERENCES khoa(ma) ON UPDATE CASCADE,
     ten VARCHAR(255) NOT NULL,
     noi_dung TEXT NOT NULL DEFAULT '',
+    credits INTEGER NOT NULL DEFAULT 0,
+    semester VARCHAR(64) NOT NULL DEFAULT '',
+    prerequisite TEXT NOT NULL DEFAULT '',
+    objectives TEXT NOT NULL DEFAULT '',
+    clos JSONB NOT NULL DEFAULT '[]',
+    weekly_plan JSONB NOT NULL DEFAULT '[]',
+    assessments JSONB NOT NULL DEFAULT '[]',
     updated_by VARCHAR(64),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

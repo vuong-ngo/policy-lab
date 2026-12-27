@@ -1,13 +1,58 @@
+import json
 import time
+from typing import Any, Dict, List
+
 from fastapi import APIRouter, Depends
 
 from app import db
 from app.auth import AuthContext, get_current_user
 from app.decision_core import decision_core
-from app.models import ContentUpdateRequest
+from app.models import SyllabusUpdateRequest
 from app.pep import enforce_resource_access, log_allowed_request, resolve_engine
 
 router = APIRouter(prefix="/api/syllabi", tags=["Syllabi"])
+
+SYLLABUS_SELECT = """
+SELECT
+    s.id,
+    s.khoa_ma AS khoa,
+    k.ten AS khoa_ten,
+    s.ten,
+    s.noi_dung,
+    s.credits,
+    s.semester,
+    s.prerequisite,
+    s.objectives,
+    s.clos,
+    s.weekly_plan,
+    s.assessments,
+    s.updated_by,
+    s.updated_at
+FROM syllabus s
+JOIN khoa k ON k.ma = s.khoa_ma
+"""
+
+SCALAR_UPDATE_FIELDS = ("ten", "noi_dung", "credits", "semester", "prerequisite", "objectives")
+JSONB_UPDATE_FIELDS = ("clos", "weekly_plan", "assessments")
+
+
+def _normalize_json_list(value: Any) -> List[Any]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return json.loads(value)
+    return list(value)
+
+
+def _serialize_syllabus(row: Dict[str, Any]) -> Dict[str, Any]:
+    updated_at = row.get("updated_at")
+    return {
+        **row,
+        "clos": _normalize_json_list(row.get("clos")),
+        "weekly_plan": _normalize_json_list(row.get("weekly_plan")),
+        "assessments": _normalize_json_list(row.get("assessments")),
+        "updated_at": updated_at.isoformat() if hasattr(updated_at, "isoformat") else updated_at,
+    }
 
 
 @router.get("")
@@ -15,14 +60,7 @@ def list_syllabi(
     user: AuthContext = Depends(get_current_user),
     engine: str = Depends(resolve_engine),
 ):
-    rows = db.fetch_all(
-        """
-        SELECT s.id, s.khoa_ma AS khoa, k.ten AS khoa_ten, s.ten, s.noi_dung, s.updated_by, s.updated_at
-        FROM syllabus s
-        JOIN khoa k ON k.ma = s.khoa_ma
-        ORDER BY s.id
-        """
-    )
+    rows = db.fetch_all(f"{SYLLABUS_SELECT} ORDER BY s.id")
 
     visible = []
     for row in rows:
@@ -49,8 +87,7 @@ def list_syllabi(
             )
             visible.append(
                 {
-                    **row,
-                    "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
+                    **_serialize_syllabus(row),
                     "can_edit": edit_res["decision"] == "allow",
                 }
             )
@@ -74,20 +111,11 @@ def get_syllabus(
         req_start=req_start,
     )
 
-    row = db.fetch_one(
-        """
-        SELECT s.id, s.khoa_ma AS khoa, k.ten AS khoa_ten, s.ten, s.noi_dung, s.updated_by, s.updated_at
-        FROM syllabus s
-        JOIN khoa k ON k.ma = s.khoa_ma
-        WHERE s.id = %s
-        """,
-        (syllabus_id,),
-    )
+    row = db.fetch_one(f"{SYLLABUS_SELECT} WHERE s.id = %s", (syllabus_id,))
     req_total_ms = log_allowed_request(user, "view", "syllabus", syllabus_id, dec, req_start)
 
     return {
-        **row,
-        "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
+        **_serialize_syllabus(row),
         "authz": {
             "decision": dec["decision"],
             "reason": dec["reason"],
@@ -102,7 +130,7 @@ def get_syllabus(
 @router.put("/{syllabus_id}")
 def update_syllabus(
     syllabus_id: str,
-    body: ContentUpdateRequest,
+    body: SyllabusUpdateRequest,
     user: AuthContext = Depends(get_current_user),
     engine: str = Depends(resolve_engine),
 ):
@@ -116,39 +144,36 @@ def update_syllabus(
         req_start=req_start,
     )
 
-    if body.ten is not None:
-        db.execute(
-            """
-            UPDATE syllabus
-            SET ten = %s, noi_dung = %s, updated_by = %s, updated_at = NOW()
-            WHERE id = %s
-            """,
-            (body.ten, body.noi_dung, user.subject, syllabus_id),
-        )
-    else:
-        db.execute(
-            """
-            UPDATE syllabus
-            SET noi_dung = %s, updated_by = %s, updated_at = NOW()
-            WHERE id = %s
-            """,
-            (body.noi_dung, user.subject, syllabus_id),
-        )
+    set_clauses: List[str] = []
+    params: List[Any] = []
 
-    row = db.fetch_one(
-        """
-        SELECT s.id, s.khoa_ma AS khoa, k.ten AS khoa_ten, s.ten, s.noi_dung, s.updated_by, s.updated_at
-        FROM syllabus s
-        JOIN khoa k ON k.ma = s.khoa_ma
-        WHERE s.id = %s
-        """,
-        (syllabus_id,),
+    for field in SCALAR_UPDATE_FIELDS:
+        value = getattr(body, field)
+        if value is not None:
+            set_clauses.append(f"{field} = %s")
+            params.append(value)
+
+    for field in JSONB_UPDATE_FIELDS:
+        value = getattr(body, field)
+        if value is not None:
+            set_clauses.append(f"{field} = %s::jsonb")
+            params.append(json.dumps([item.model_dump() for item in value], ensure_ascii=False))
+
+    set_clauses.append("updated_by = %s")
+    params.append(user.subject)
+    set_clauses.append("updated_at = NOW()")
+    params.append(syllabus_id)
+
+    db.execute(
+        f"UPDATE syllabus SET {', '.join(set_clauses)} WHERE id = %s",
+        tuple(params),
     )
+
+    row = db.fetch_one(f"{SYLLABUS_SELECT} WHERE s.id = %s", (syllabus_id,))
     req_total_ms = log_allowed_request(user, "edit", "syllabus", syllabus_id, dec, req_start)
 
     return {
-        **row,
-        "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
+        **_serialize_syllabus(row),
         "authz": {
             "decision": dec["decision"],
             "reason": dec["reason"],

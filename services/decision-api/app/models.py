@@ -1,5 +1,5 @@
-from typing import Literal, Optional
-from pydantic import BaseModel, Field
+from typing import List, Literal, Optional
+from pydantic import BaseModel, Field, model_validator
 
 
 class ResourceModel(BaseModel):
@@ -33,6 +33,45 @@ class DecisionResponse(BaseModel):
 class ContentUpdateRequest(BaseModel):
     ten: Optional[str] = Field(default=None, max_length=255)
     noi_dung: str = Field(..., description="Nội dung mới")
+
+
+class SyllabusCLO(BaseModel):
+    code: str = Field(..., min_length=1, max_length=32)
+    description: str = Field(..., min_length=1)
+
+
+class SyllabusWeekItem(BaseModel):
+    week: int = Field(..., ge=1)
+    topic: str = Field(..., min_length=1)
+    activities: str = Field(default="")
+
+
+class SyllabusAssessment(BaseModel):
+    name: str = Field(..., min_length=1)
+    weight: float = Field(..., ge=0, le=100)
+    description: str = Field(default="")
+
+
+class SyllabusUpdateRequest(BaseModel):
+    ten: Optional[str] = Field(default=None, max_length=255)
+    noi_dung: Optional[str] = Field(default=None, description="Updated syllabus content")
+    credits: Optional[int] = Field(default=None, ge=0, le=30)
+    semester: Optional[str] = Field(default=None, max_length=64)
+    prerequisite: Optional[str] = Field(default=None)
+    objectives: Optional[str] = Field(default=None)
+    clos: Optional[List[SyllabusCLO]] = Field(default=None)
+    weekly_plan: Optional[List[SyllabusWeekItem]] = Field(default=None)
+    assessments: Optional[List[SyllabusAssessment]] = Field(default=None)
+
+    @model_validator(mode="after")
+    def validate_assessment_weights(self) -> "SyllabusUpdateRequest":
+        if self.assessments is not None and len(self.assessments) > 0:
+            total_weight = sum(item.weight for item in self.assessments)
+            if abs(total_weight - 100.0) > 1e-6:
+                raise ValueError(
+                    f"Assessment weights must sum to 100 (got {total_weight})."
+                )
+        return self
 
 
 class EnrollmentUpdateRequest(BaseModel):
