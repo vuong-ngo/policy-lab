@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -17,18 +18,27 @@ class _KeycloakAdminAuth(httpx.Auth):
         self._token: Optional[str] = None
 
     def _fetch_token(self) -> str:
-        with httpx.Client(timeout=30.0) as token_client:
-            resp = token_client.post(
-                f"{self._base_url}/realms/master/protocol/openid-connect/token",
-                data={
-                    "grant_type": "password",
-                    "client_id": "admin-cli",
-                    "username": self._admin_user,
-                    "password": self._admin_pass,
-                },
-            )
-            resp.raise_for_status()
-            return resp.json()["access_token"]
+        last_exc: Optional[Exception] = None
+        for attempt in range(3):
+            try:
+                with httpx.Client(timeout=90.0) as token_client:
+                    resp = token_client.post(
+                        f"{self._base_url}/realms/master/protocol/openid-connect/token",
+                        data={
+                            "grant_type": "password",
+                            "client_id": "admin-cli",
+                            "username": self._admin_user,
+                            "password": self._admin_pass,
+                        },
+                    )
+                    resp.raise_for_status()
+                    return resp.json()["access_token"]
+            except (httpx.TimeoutException, httpx.ConnectError) as exc:
+                last_exc = exc
+                if attempt < 2:
+                    time.sleep(5)
+        assert last_exc is not None
+        raise last_exc
 
     def auth_flow(self, request: httpx.Request):
         if not self._token:
@@ -266,7 +276,7 @@ def sync_db_to_keycloak() -> Dict[str, Any]:
     )
 
     auth = _KeycloakAdminAuth(base_url, admin_user, admin_pass)
-    with httpx.Client(timeout=60.0, auth=auth) as client:
+    with httpx.Client(timeout=90.0, auth=auth) as client:
         headers: Dict[str, str] = {}
         api_base = f"{base_url}/admin/realms/{realm}"
 
