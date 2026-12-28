@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help init config check ci-check lint test test-moodle test-api test-cedar up integration ctdt moodle apps both down run-cases extended e2e bench sync verify-live clean
+.PHONY: help init config check ci-check lint test test-moodle test-api test-cedar up integration ctdt moodle apps both down run-cases extended e2e bench migrate sync verify-live clean
 
 PYTHON ?= python3
 COMPOSE := docker compose
@@ -14,7 +14,7 @@ help:
 	@echo "ctdt          Start integration stack with CTDT only"
 	@echo "moodle        Start integration stack with Moodle only"
 	@echo "apps / both   Start integration stack with both CTDT and Moodle"
-	@echo "run-cases / extended / e2e / bench / sync / verify-live   Use a running stack"
+	@echo "run-cases / extended / e2e / bench / migrate / sync / verify-live   Use a running stack"
 	@echo "test          Run host checks, Cedar tests and Python tests in Docker"
 	@echo "down          Stop both stacks and keep their volumes"
 
@@ -54,6 +54,8 @@ up: init
 
 integration: init
 	$(COMPOSE) --profile integration up -d --build --wait
+	$(MAKE) migrate
+	$(MAKE) sync
 
 define start_moodle
 	bash tools/moodle.sh configure
@@ -63,6 +65,8 @@ endef
 
 ctdt: init
 	$(COMPOSE) --profile apps up -d --build --wait
+	$(MAKE) migrate
+	$(MAKE) sync
 
 moodle: integration
 	$(start_moodle)
@@ -87,6 +91,13 @@ e2e:
 
 bench:
 	$(RUNNER) tools.runner.benchmark
+
+migrate:
+	@for f in services/postgres/migrations/*.sql; do \
+		echo "Applying $$f..."; \
+		$(COMPOSE) --profile integration exec -T postgres psql -v ON_ERROR_STOP=1 -U k6_user -d k6_authz < "$$f"; \
+	done
+	$(COMPOSE) --profile integration exec -T postgres /docker-entrypoint-initdb.d/03-grafana-ro.sh
 
 sync:
 	$(COMPOSE) --profile integration exec -T decision-api python -m services.keycloak.sync_keycloak
