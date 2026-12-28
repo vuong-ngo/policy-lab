@@ -89,11 +89,24 @@ def _ensure_resource(
     headers: Dict[str, str],
     resource_name: str,
 ) -> str:
+    scopes_payload = [{"name": "view"}, {"name": "edit"}]
     resp = client.get(f"{authz_base}/resource", headers=headers, params={"name": resource_name})
     resp.raise_for_status()
     for r in resp.json():
         if r.get("name") == resource_name:
-            return r["_id"]
+            rid = r["_id"]
+            upd = client.put(
+                f"{authz_base}/resource/{rid}",
+                headers=headers,
+                json={
+                    "_id": rid,
+                    "name": resource_name,
+                    "displayName": resource_name,
+                    "scopes": scopes_payload,
+                },
+            )
+            upd.raise_for_status()
+            return rid
 
     cr = client.post(
         f"{authz_base}/resource",
@@ -101,11 +114,62 @@ def _ensure_resource(
         json={
             "name": resource_name,
             "displayName": resource_name,
-            "scopes": [{"name": "view"}, {"name": "edit"}],
+            "scopes": scopes_payload,
         },
     )
     cr.raise_for_status()
     return cr.json()["_id"]
+
+
+def _delete_scope_permission_if_exists(
+    client: httpx.Client, authz_base: str, headers: Dict[str, str], perm_name: str
+) -> None:
+    resp = client.get(f"{authz_base}/permission/scope", headers=headers, params={"name": perm_name})
+    resp.raise_for_status()
+    for p in resp.json():
+        if p.get("name") == perm_name:
+            del_resp = client.delete(f"{authz_base}/permission/scope/{p['id']}", headers=headers)
+            del_resp.raise_for_status()
+
+
+def _get_policy_id(
+    client: httpx.Client, authz_base: str, headers: Dict[str, str], policy_type: str, policy_name: str
+) -> Optional[str]:
+    resp = client.get(f"{authz_base}/policy/{policy_type}", headers=headers, params={"name": policy_name})
+    resp.raise_for_status()
+    for p in resp.json():
+        if p.get("name") == policy_name:
+            return p["id"]
+    return None
+
+
+def _ensure_resource_permission(
+    client: httpx.Client,
+    authz_base: str,
+    headers: Dict[str, str],
+    perm_name: str,
+    resource_id: str,
+    policy_ids: List[str],
+) -> None:
+    resp = client.get(f"{authz_base}/permission/resource", headers=headers, params={"name": perm_name})
+    resp.raise_for_status()
+    existing = [p for p in resp.json() if p.get("name") == perm_name]
+    payload = {
+        "name": perm_name,
+        "type": "resource",
+        "logic": "POSITIVE",
+        "decisionStrategy": "UNANIMOUS",
+        "resources": [resource_id],
+        "policies": policy_ids,
+    }
+    if existing:
+        pid = existing[0]["id"]
+        payload["id"] = pid
+        upd = client.put(f"{authz_base}/permission/resource/{pid}", headers=headers, json=payload)
+        upd.raise_for_status()
+    else:
+        cr = client.post(f"{authz_base}/permission/resource", headers=headers, json=payload)
+        cr.raise_for_status()
 
 
 def _ensure_scope_permission(
@@ -153,7 +217,7 @@ def sync_db_to_keycloak() -> Dict[str, Any]:
     base_url = os.getenv("KEYCLOAK_INTERNAL_URL", "http://keycloak:8080").rstrip("/")
     realm = os.getenv("KEYCLOAK_REALM", "k6-lab")
     client_id = os.getenv("KEYCLOAK_CLIENT_ID", "k6-decision-api")
-    admin_user = os.getenv("KEYCLOAK_ADMIN_USER", "admin")
+    admin_user = os.getenv("KEYCLOAK_ADMIN_USER") or os.getenv("KEYCLOAK_ADMIN_USERNAME") or "admin"
     admin_pass = os.getenv("KEYCLOAK_ADMIN_PASSWORD", "")
 
     users_db = db.fetch_all("SELECT username, khoa_ma FROM app_user ORDER BY username")
@@ -181,9 +245,28 @@ def sync_db_to_keycloak() -> Dict[str, Any]:
             if gname not in group_ids:
                 group_ids[gname] = _ensure_group(client, api_base, headers, gname)
 
-        # 2. Đảm bảo các resource Đề cương tồn tại
+        # 2. Đảm bảo resource Đề cương dùng đúng 2 scope (view, edit) + permission gốc
+        pol_gv_id = _get_policy_id(client, authz_base, headers, "role", "pol-giang-vien")
         for s in syllabi_db:
-            _ensure_resource(client, authz_base, headers, s["id"])
+            dept_lower = s["khoa_ma"].lower()
+            res_uuid = _ensure_resource(client, authz_base, headers, s["id"])
+            for legacy_perm in (
+                f"perm-dc-{dept_lower}-view",
+                f"perm-dc-{dept_lower}-draft-gv",
+                f"perm-dc-{dept_lower}-pending-tk",
+                f"perm-dc-{dept_lower}-approved-tk",
+            ):
+                _delete_scope_permission_if_exists(client, authz_base, headers, legacy_perm)
+            pol_dept_id = _get_policy_id(client, authz_base, headers, "group", f"pol-khoa-{dept_lower}")
+            if pol_gv_id and pol_dept_id:
+                _ensure_resource_permission(
+                    client,
+                    authz_base,
+                    headers,
+                    f"perm-dc-{dept_lower}",
+                    res_uuid,
+                    [pol_dept_id, pol_gv_id],
+                )
 
         # 3. Đồng bộ từng khóa học (Resource + User Policies + Scope Permissions)
         synced_courses = []

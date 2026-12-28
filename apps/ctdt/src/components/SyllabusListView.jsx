@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Button, Empty, Input, Select, Table, Tooltip } from 'antd';
-import { Eye, Lock, Search } from 'lucide-react';
+import { Eye, Edit3, Lock, Search } from 'lucide-react';
 import FlatBadge from './FlatBadge';
 import { THEME, formatDateTime } from '../theme';
 
@@ -8,6 +8,7 @@ export default function SyllabusListView({
   syllabi,
   catalogSyllabi,
   onOpenDetail,
+  onEdit,
 }) {
   const [searchText, setSearchText] = useState('');
   const [filterSemester, setFilterSemester] = useState('all');
@@ -144,22 +145,39 @@ export default function SyllabusListView({
     {
       title: 'Action',
       key: 'actions',
-      width: 115,
+      width: 175,
       align: 'center',
       render: (_, record) => (
-        <Button
-          size="small"
-          icon={record._restricted ? <Lock size={14} /> : <Eye size={14} />}
-          onClick={() => onOpenDetail(record.id)}
-          style={{
-            backgroundColor: record._restricted ? THEME.peach : THEME.softBtnBg,
-            color: record._restricted ? THEME.peachText : THEME.primaryDark,
-            border: 'none',
-            fontWeight: 600,
-          }}
-        >
-          View
-        </Button>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Button
+            size="small"
+            icon={record._restricted ? <Lock size={14} /> : <Eye size={14} />}
+            onClick={() => onOpenDetail(record.id)}
+            style={{
+              backgroundColor: record._restricted ? THEME.peach : THEME.softBtnBg,
+              color: record._restricted ? THEME.peachText : THEME.primaryDark,
+              border: 'none',
+              fontWeight: 600,
+            }}
+          >
+            View
+          </Button>
+          {!record._restricted && record.can_edit && onEdit && (
+            <Button
+              size="small"
+              type="primary"
+              icon={<Edit3 size={14} />}
+              onClick={() => onEdit(record)}
+              style={{
+                backgroundColor: THEME.primaryDark,
+                border: 'none',
+                fontWeight: 600,
+              }}
+            >
+              Edit
+            </Button>
+          )}
+        </div>
       ),
     },
   ];

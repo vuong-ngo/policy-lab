@@ -575,6 +575,7 @@ export default function App() {
                       syllabi={syllabi}
                       catalogSyllabi={catalog.syllabi || []}
                       onOpenDetail={openDetail}
+                      onEdit={openEdit}
                     />
                   )}
                   {activePage === 'detail' && (
