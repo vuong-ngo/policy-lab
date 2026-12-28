@@ -52,16 +52,43 @@ class SyllabusAssessment(BaseModel):
     description: str = Field(default="")
 
 
+class SyllabusCloPloLink(BaseModel):
+    clo: str = Field(..., min_length=1, max_length=32)
+    plo: str = Field(..., min_length=1, max_length=32)
+    level: Literal["I", "R", "M"] = Field(default="I")
+
+
 class SyllabusUpdateRequest(BaseModel):
     ten: Optional[str] = Field(default=None, max_length=255)
     noi_dung: Optional[str] = Field(default=None, description="Updated syllabus content")
     credits: Optional[int] = Field(default=None, ge=0, le=30)
     semester: Optional[str] = Field(default=None, max_length=64)
+    course_code: Optional[str] = Field(default=None, max_length=32)
+    english_name: Optional[str] = Field(default=None, max_length=255)
+    knowledge_block: Optional[str] = Field(default=None, max_length=128)
+    course_type: Optional[Literal["required", "elective"]] = Field(default=None)
+    degree_level: Optional[str] = Field(default=None, max_length=64)
+    major: Optional[str] = Field(default=None, max_length=128)
+    hours_theory: Optional[int] = Field(default=None, ge=0, le=300)
+    hours_practice: Optional[int] = Field(default=None, ge=0, le=300)
+    hours_self_study: Optional[int] = Field(default=None, ge=0, le=600)
+    room_equipment: Optional[str] = Field(default=None)
     prerequisite: Optional[str] = Field(default=None)
+    subsequent_course: Optional[str] = Field(default=None)
+    corequisite: Optional[str] = Field(default=None)
+    summary: Optional[str] = Field(default=None)
     objectives: Optional[str] = Field(default=None)
     clos: Optional[List[SyllabusCLO]] = Field(default=None)
+    clo_plo_matrix: Optional[List[SyllabusCloPloLink]] = Field(default=None)
+    textbooks: Optional[List[str]] = Field(default=None)
+    references: Optional[List[str]] = Field(default=None)
     weekly_plan: Optional[List[SyllabusWeekItem]] = Field(default=None)
     assessments: Optional[List[SyllabusAssessment]] = Field(default=None)
+    compiled_by: Optional[str] = Field(default=None, max_length=128)
+    responsible_lecturer: Optional[str] = Field(default=None, max_length=128)
+    compiled_date: Optional[str] = Field(default=None, max_length=32)
+    approved_date: Optional[str] = Field(default=None, max_length=32)
+    approver_name: Optional[str] = Field(default=None, max_length=128)
 
     @model_validator(mode="after")
     def validate_assessment_weights(self) -> "SyllabusUpdateRequest":

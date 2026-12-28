@@ -21,19 +21,71 @@ SELECT
     s.noi_dung,
     s.credits,
     s.semester,
+    s.course_code,
+    s.english_name,
+    s.knowledge_block,
+    s.course_type,
+    s.degree_level,
+    s.major,
+    s.hours_theory,
+    s.hours_practice,
+    s.hours_self_study,
+    s.room_equipment,
     s.prerequisite,
+    s.subsequent_course,
+    s.corequisite,
+    s.summary,
     s.objectives,
     s.clos,
+    s.clo_plo_matrix,
+    s.textbooks,
+    s.references_list AS references,
     s.weekly_plan,
     s.assessments,
+    s.compiled_by,
+    s.responsible_lecturer,
+    s.compiled_date,
+    s.approved_date,
+    s.approver_name,
     s.updated_by,
     s.updated_at
 FROM syllabus s
 JOIN khoa k ON k.ma = s.khoa_ma
 """
 
-SCALAR_UPDATE_FIELDS = ("ten", "noi_dung", "credits", "semester", "prerequisite", "objectives")
-JSONB_UPDATE_FIELDS = ("clos", "weekly_plan", "assessments")
+SCALAR_UPDATE_FIELDS = (
+    "ten",
+    "noi_dung",
+    "credits",
+    "semester",
+    "course_code",
+    "english_name",
+    "knowledge_block",
+    "course_type",
+    "degree_level",
+    "major",
+    "hours_theory",
+    "hours_practice",
+    "hours_self_study",
+    "room_equipment",
+    "prerequisite",
+    "subsequent_course",
+    "corequisite",
+    "summary",
+    "objectives",
+    "compiled_by",
+    "responsible_lecturer",
+    "compiled_date",
+    "approved_date",
+    "approver_name",
+)
+JSONB_MODEL_FIELDS = (
+    ("clos", "clos"),
+    ("clo_plo_matrix", "clo_plo_matrix"),
+    ("weekly_plan", "weekly_plan"),
+    ("assessments", "assessments"),
+)
+JSONB_STR_LIST_FIELDS = (("textbooks", "textbooks"), ("references", "references_list"))
 
 
 def _normalize_json_list(value: Any) -> List[Any]:
@@ -49,6 +101,9 @@ def _serialize_syllabus(row: Dict[str, Any]) -> Dict[str, Any]:
     return {
         **row,
         "clos": _normalize_json_list(row.get("clos")),
+        "clo_plo_matrix": _normalize_json_list(row.get("clo_plo_matrix")),
+        "textbooks": _normalize_json_list(row.get("textbooks")),
+        "references": _normalize_json_list(row.get("references")),
         "weekly_plan": _normalize_json_list(row.get("weekly_plan")),
         "assessments": _normalize_json_list(row.get("assessments")),
         "updated_at": updated_at.isoformat() if hasattr(updated_at, "isoformat") else updated_at,
@@ -164,11 +219,18 @@ def update_syllabus(
             set_clauses.append(f"{field} = %s")
             params.append(value)
 
-    for field in JSONB_UPDATE_FIELDS:
+    for field, col in JSONB_MODEL_FIELDS:
         value = getattr(body, field)
         if value is not None:
-            set_clauses.append(f"{field} = %s::jsonb")
+            set_clauses.append(f"{col} = %s::jsonb")
             params.append(json.dumps([item.model_dump() for item in value], ensure_ascii=False))
+
+    for field, col in JSONB_STR_LIST_FIELDS:
+        value = getattr(body, field)
+        if value is not None:
+            cleaned = [s.strip() for s in value if str(s).strip()]
+            set_clauses.append(f"{col} = %s::jsonb")
+            params.append(json.dumps(cleaned, ensure_ascii=False))
 
     set_clauses.append("updated_by = %s")
     params.append(user.subject)
