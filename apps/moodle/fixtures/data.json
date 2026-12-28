@@ -22,6 +22,16 @@
       ],
       "courses_teach": []
     },
+    "truong_khoa_cntt": {
+      "role": "truong_khoa",
+      "khoa": "CNTT",
+      "courses_teach": []
+    },
+    "truong_khoa_toan": {
+      "role": "truong_khoa",
+      "khoa": "TOAN",
+      "courses_teach": []
+    },
     "sv_01": {
       "role": "sinh_vien",
       "khoa": "CNTT"

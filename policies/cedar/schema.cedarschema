@@ -5,6 +5,7 @@ entity User = {
 
 entity Syllabus = {
     khoa: String,
+    status: String,
 };
 
 entity Course = {
@@ -20,4 +21,24 @@ action "view" appliesTo {
 action "edit" appliesTo {
     principal: [User],
     resource: [Syllabus, Course],
+};
+
+action "submit" appliesTo {
+    principal: [User],
+    resource: [Syllabus],
+};
+
+action "approve" appliesTo {
+    principal: [User],
+    resource: [Syllabus],
+};
+
+action "reject" appliesTo {
+    principal: [User],
+    resource: [Syllabus],
+};
+
+action "revise" appliesTo {
+    principal: [User],
+    resource: [Syllabus],
 };

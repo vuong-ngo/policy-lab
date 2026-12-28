@@ -35,7 +35,7 @@ def fetch_facts(subject: str, resource_type: str, resource_id: str) -> Dict[str,
     if res_type_lower == "syllabus":
         syl_row = db.fetch_one(
             """
-            SELECT id, khoa_ma AS khoa, ten, noi_dung, updated_by, updated_at
+            SELECT id, khoa_ma AS khoa, ten, noi_dung, status, version, updated_by, updated_at
             FROM syllabus
             WHERE id = %s
             """,
@@ -47,6 +47,8 @@ def fetch_facts(subject: str, resource_type: str, resource_id: str) -> Dict[str,
                 "khoa": syl_row["khoa"],
                 "ten": syl_row["ten"],
                 "noi_dung": syl_row["noi_dung"],
+                "status": syl_row.get("status", "draft"),
+                "version": syl_row.get("version", 1),
                 "updated_by": syl_row["updated_by"],
                 "updated_at": syl_row["updated_at"].isoformat() if syl_row["updated_at"] else None,
             }

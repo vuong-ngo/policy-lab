@@ -127,6 +127,7 @@ jobs:
           make verify-live
           make sync
           make run-cases
+          make run-workflow
           make extended
           make e2e
 

@@ -36,15 +36,31 @@ class ReasonHelper:
 
         if res_type_lower == "syllabus":
             if not res:
-                return "Đề cương không tồn tại"
-            if user_role != "giang_vien":
-                return "Chỉ giảng viên mới có quyền thao tác trên đề cương"
+                return "Syllabus does not exist"
             syl_khoa = res.get("khoa", "")
+            syl_status = res.get("status", "draft")
+            if user_role not in ("giang_vien", "truong_khoa"):
+                return "Only lecturers or department heads can access syllabi"
             if user_khoa != syl_khoa:
                 if syl_khoa in user_khoa_phu:
-                    return "Chỉ khoa chính mới có quyền chỉnh sửa đề cương (CT06)"
-                return "Khác Khoa quản lý"
-            return "Không có quyền truy cập đề cương"
+                    return "Only the primary department can access this syllabus (CT06)"
+                return "Different managing department"
+            if action in ("edit", "submit"):
+                if user_role != "giang_vien":
+                    return "Only lecturers can edit or submit a syllabus"
+                if syl_status != "draft":
+                    return "Syllabus can only be edited or submitted while in draft status"
+            if action in ("approve", "reject"):
+                if user_role != "truong_khoa":
+                    return "Only a department head can approve or reject a syllabus"
+                if syl_status != "pending":
+                    return "Syllabus can only be approved or rejected while in pending status"
+            if action == "revise":
+                if user_role != "truong_khoa":
+                    return "Only a department head can revise an approved syllabus"
+                if syl_status != "approved":
+                    return "Syllabus can only be revised while in approved status"
+            return "Access to syllabus denied"
 
         if res_type_lower == "course":
             if not res:

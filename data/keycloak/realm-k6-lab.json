@@ -16,6 +16,9 @@
       },
       {
         "name": "sinh_vien"
+      },
+      {
+        "name": "truong_khoa"
       }
     ]
   },
@@ -75,6 +78,44 @@
       ],
       "groups": [
         "/KHOA_CNTT"
+      ]
+    },
+    {
+      "username": "truong_khoa_cntt",
+      "enabled": true,
+      "firstName": "truong_khoa_cntt",
+      "lastName": "Lab",
+      "email": "truong_khoa_cntt@lab.invalid",
+      "emailVerified": true,
+      "attributes": {
+        "khoa": [
+          "CNTT"
+        ]
+      },
+      "realmRoles": [
+        "truong_khoa"
+      ],
+      "groups": [
+        "/KHOA_CNTT"
+      ]
+    },
+    {
+      "username": "truong_khoa_toan",
+      "enabled": true,
+      "firstName": "truong_khoa_toan",
+      "lastName": "Lab",
+      "email": "truong_khoa_toan@lab.invalid",
+      "emailVerified": true,
+      "attributes": {
+        "khoa": [
+          "TOAN"
+        ]
+      },
+      "realmRoles": [
+        "truong_khoa"
+      ],
+      "groups": [
+        "/KHOA_TOAN"
       ]
     },
     {

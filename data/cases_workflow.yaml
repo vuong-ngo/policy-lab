@@ -1,0 +1,223 @@
+note: Syllabus workflow authorization cases across draft, pending, and approved states (all 3 engines).
+cases:
+  # --- VIEW ---
+  - id: WF01
+    subject: truong_khoa_cntt
+    action: view
+    status: draft
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: allow
+    note: CNTT department head views CNTT syllabus in draft
+  - id: WF02
+    subject: truong_khoa_cntt
+    action: view
+    status: pending
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: allow
+    note: CNTT department head views CNTT syllabus in pending
+  - id: WF03
+    subject: gv_cntt_01
+    action: view
+    status: approved
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: allow
+    note: CNTT lecturer views CNTT syllabus in approved
+  - id: WF04
+    subject: truong_khoa_cntt
+    action: view
+    status: draft
+    resource: { type: syllabus, id: DC-TOAN-001 }
+    expected: deny
+    note: CNTT department head cannot view TOAN syllabus
+  - id: WF05
+    subject: sv_01
+    action: view
+    status: approved
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: Student cannot view syllabus even when approved
+
+  # --- EDIT ---
+  - id: WF06
+    subject: gv_cntt_01
+    action: edit
+    status: draft
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: allow
+    note: CNTT lecturer edits CNTT syllabus in draft
+  - id: WF07
+    subject: gv_cntt_01
+    action: edit
+    status: pending
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: CNTT lecturer cannot edit CNTT syllabus in pending
+  - id: WF08
+    subject: gv_cntt_01
+    action: edit
+    status: approved
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: CNTT lecturer cannot edit CNTT syllabus in approved
+  - id: WF09
+    subject: truong_khoa_cntt
+    action: edit
+    status: draft
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: Department head cannot edit draft syllabus directly
+
+  # --- SUBMIT ---
+  - id: WF10
+    subject: gv_cntt_01
+    action: submit
+    status: draft
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: allow
+    note: CNTT lecturer submits CNTT syllabus in draft
+  - id: WF11
+    subject: gv_cntt_01
+    action: submit
+    status: pending
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: CNTT lecturer cannot submit syllabus already pending
+  - id: WF12
+    subject: gv_cntt_01
+    action: submit
+    status: approved
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: CNTT lecturer cannot submit approved syllabus
+  - id: WF13
+    subject: gv_toan_01
+    action: submit
+    status: draft
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: TOAN lecturer cannot submit CNTT syllabus
+  - id: WF14
+    subject: truong_khoa_cntt
+    action: submit
+    status: draft
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: Department head cannot submit draft syllabus
+
+  # --- APPROVE ---
+  - id: WF15
+    subject: truong_khoa_cntt
+    action: approve
+    status: pending
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: allow
+    note: CNTT department head approves CNTT syllabus in pending
+  - id: WF16
+    subject: truong_khoa_cntt
+    action: approve
+    status: draft
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: CNTT department head cannot approve draft syllabus
+  - id: WF17
+    subject: truong_khoa_cntt
+    action: approve
+    status: approved
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: CNTT department head cannot re-approve approved syllabus
+  - id: WF18
+    subject: truong_khoa_toan
+    action: approve
+    status: pending
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: TOAN department head cannot approve CNTT syllabus
+  - id: WF19
+    subject: gv_cntt_01
+    action: approve
+    status: pending
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: Lecturer cannot approve pending syllabus
+  - id: WF20
+    subject: truong_khoa_toan
+    action: approve
+    status: pending
+    resource: { type: syllabus, id: DC-TOAN-001 }
+    expected: allow
+    note: TOAN department head approves TOAN syllabus in pending
+
+  # --- REJECT ---
+  - id: WF21
+    subject: truong_khoa_cntt
+    action: reject
+    status: pending
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: allow
+    note: CNTT department head rejects CNTT syllabus in pending
+  - id: WF22
+    subject: truong_khoa_cntt
+    action: reject
+    status: draft
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: CNTT department head cannot reject draft syllabus
+  - id: WF23
+    subject: truong_khoa_toan
+    action: reject
+    status: pending
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: TOAN department head cannot reject CNTT syllabus
+  - id: WF24
+    subject: gv_cntt_01
+    action: reject
+    status: pending
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: Lecturer cannot reject pending syllabus
+
+  # --- REVISE ---
+  - id: WF25
+    subject: truong_khoa_cntt
+    action: revise
+    status: approved
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: allow
+    note: CNTT department head revises approved CNTT syllabus
+  - id: WF26
+    subject: truong_khoa_cntt
+    action: revise
+    status: draft
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: CNTT department head cannot revise draft syllabus
+  - id: WF27
+    subject: truong_khoa_cntt
+    action: revise
+    status: pending
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: CNTT department head cannot revise pending syllabus
+  - id: WF28
+    subject: truong_khoa_toan
+    action: revise
+    status: approved
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: TOAN department head cannot revise CNTT syllabus
+  - id: WF29
+    subject: gv_cntt_01
+    action: revise
+    status: approved
+    resource: { type: syllabus, id: DC-CNTT-001 }
+    expected: deny
+    note: Lecturer cannot revise approved syllabus
+  - id: WF30
+    subject: truong_khoa_toan
+    action: revise
+    status: approved
+    resource: { type: syllabus, id: DC-TOAN-001 }
+    expected: allow
+    note: TOAN department head revises approved TOAN syllabus

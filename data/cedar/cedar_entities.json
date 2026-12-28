@@ -35,6 +35,28 @@
   {
     "uid": {
       "type": "User",
+      "id": "truong_khoa_cntt"
+    },
+    "attrs": {
+      "role": "truong_khoa",
+      "khoa": "CNTT"
+    },
+    "parents": []
+  },
+  {
+    "uid": {
+      "type": "User",
+      "id": "truong_khoa_toan"
+    },
+    "attrs": {
+      "role": "truong_khoa",
+      "khoa": "TOAN"
+    },
+    "parents": []
+  },
+  {
+    "uid": {
+      "type": "User",
       "id": "sv_01"
     },
     "attrs": {
@@ -71,7 +93,8 @@
       "id": "DC-CNTT-001"
     },
     "attrs": {
-      "khoa": "CNTT"
+      "khoa": "CNTT",
+      "status": "draft"
     },
     "parents": []
   },
@@ -81,7 +104,8 @@
       "id": "DC-TOAN-001"
     },
     "attrs": {
-      "khoa": "TOAN"
+      "khoa": "TOAN",
+      "status": "draft"
     },
     "parents": []
   },
