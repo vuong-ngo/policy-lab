@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, ConfigProvider, Modal, Select, Spin, Tooltip, message } from 'antd';
+import { Alert, Button, Modal, Select, Spin, Tooltip, message } from 'antd';
 import {
   BookOpen,
   Building2,
@@ -215,57 +215,36 @@ export default function App() {
   };
 
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: THEME.primaryDark,
-          fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-          fontSize: 14,
-          borderRadius: 8,
-        },
-        components: {
-          Button: {
-            defaultBorderColor: 'transparent',
-            primaryShadow: 'none',
-            defaultShadow: 'none',
-          },
-          Table: {
-            headerBg: '#F8FAF8',
-            headerColor: THEME.textMain,
-          },
-        },
-      }}
-    >
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: THEME.bgApp }}>
-        <header
-          style={{
-            height: 58,
-            backgroundColor: THEME.surface,
-            borderBottom: `1px solid ${THEME.border}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 24px',
-            position: 'sticky',
-            top: 0,
-            zIndex: 40,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 8,
-                backgroundColor: THEME.primaryDark,
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <BookOpen size={18} />
-            </div>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: THEME.bgApp }}>
+      <header
+        style={{
+          height: 58,
+          backgroundColor: THEME.surface,
+          borderBottom: `1px solid ${THEME.border}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '0 24px',
+          position: 'sticky',
+          top: 0,
+          zIndex: 40,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 8,
+              backgroundColor: THEME.primaryDark,
+              color: THEME.surface,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <BookOpen size={18} />
+          </div>
             <span style={{ fontSize: 16, fontWeight: 700, color: THEME.primaryDark }}>
               Syllabus Management (CTDT)
             </span>
@@ -291,7 +270,7 @@ export default function App() {
             style={{
               width: 248,
               backgroundColor: THEME.primaryDark,
-              color: '#FFFFFF',
+              color: THEME.surface,
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
@@ -304,7 +283,7 @@ export default function App() {
                 style={{
                   textAlign: 'center',
                   padding: '0 16px 24px',
-                  borderBottom: '1px solid rgba(220, 239, 196, 0.22)',
+                  borderBottom: `1px solid ${THEME.sidebarDivider}`,
                 }}
               >
                 <div
@@ -324,7 +303,7 @@ export default function App() {
                 >
                   {avatarLetter}
                 </div>
-                <div style={{ fontSize: 15, fontWeight: 600, color: '#FFFFFF', lineHeight: 1.3 }}>
+                <div style={{ fontSize: 15, fontWeight: 600, color: THEME.surface, lineHeight: 1.3 }}>
                   {displayName}
                 </div>
                 <div style={{ fontSize: 12.5, color: THEME.mintBg, marginTop: 4 }}>
@@ -349,7 +328,7 @@ export default function App() {
                           width: '100%',
                           padding: '10px 14px',
                           borderRadius: 8,
-                          backgroundColor: 'rgba(220, 239, 196, 0.14)',
+                          backgroundColor: THEME.sidebarLmsBg,
                           color: THEME.mintBg,
                           fontSize: 14,
                           fontWeight: 600,
@@ -380,7 +359,7 @@ export default function App() {
                         border: 'none',
                         cursor: 'pointer',
                         backgroundColor: active ? THEME.primaryMid : 'transparent',
-                        color: '#FFFFFF',
+                        color: THEME.surface,
                         fontSize: 14,
                         fontWeight: active ? 600 : 500,
                         textAlign: 'left',
@@ -410,25 +389,25 @@ export default function App() {
               </nav>
             </div>
 
-            <div style={{ padding: '16px 20px 0', borderTop: '1px solid rgba(220, 239, 196, 0.22)' }}>
-              <div style={{ fontSize: 12, color: 'rgba(220, 239, 196, 0.75)', marginBottom: 12 }}>
+            <div style={{ padding: '16px 20px 0', borderTop: `1px solid ${THEME.sidebarDivider}` }}>
+              <div style={{ fontSize: 12, color: THEME.sidebarMuted, marginBottom: 12 }}>
                 Account Scope
               </div>
               <div style={{ marginBottom: 14 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'rgba(220, 239, 196, 0.85)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: THEME.sidebarSub }}>
                   <Building2 size={14} />
                   <span>Department</span>
                 </div>
-                <div style={{ fontSize: 15, fontWeight: 600, color: '#FFFFFF', paddingLeft: 20, marginTop: 2 }}>
+                <div style={{ fontSize: 15, fontWeight: 600, color: THEME.surface, paddingLeft: 20, marginTop: 2 }}>
                   {profile?.khoa ? `Dept. ${profile.khoa}` : '—'}
                 </div>
               </div>
               <div style={{ marginBottom: 18 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'rgba(220, 239, 196, 0.85)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: THEME.sidebarSub }}>
                   <Lock size={14} />
                   <span>Role</span>
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: '#FFFFFF', paddingLeft: 20, marginTop: 2 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: THEME.surface, paddingLeft: 20, marginTop: 2 }}>
                   {getRoleLabel(profile?.role)}
                 </div>
               </div>
@@ -506,7 +485,7 @@ export default function App() {
           </aside>
 
           <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <div style={{ backgroundColor: THEME.primaryDark, padding: '14px 28px 20px', color: '#FFFFFF' }}>
+            <div style={{ backgroundColor: THEME.primaryDark, padding: '14px 28px 20px', color: THEME.surface }}>
               <div style={{ fontSize: 12.5, color: THEME.mintBg }}>{pageMeta[activePage]?.crumb}</div>
               <div style={{ fontSize: 22, fontWeight: 700, marginTop: 2 }}>{pageMeta[activePage]?.title}</div>
             </div>
@@ -605,6 +584,5 @@ export default function App() {
           </main>
         </div>
       </div>
-    </ConfigProvider>
   );
 }

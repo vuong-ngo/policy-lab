@@ -212,7 +212,7 @@ export default function SyllabusDetailView({
           style={{
             marginTop: 24,
             backgroundColor: THEME.primaryDark,
-            color: '#FFFFFF',
+            color: THEME.surface,
             border: 'none',
             fontWeight: 600,
           }}
@@ -264,7 +264,7 @@ export default function SyllabusDetailView({
           <Button
             icon={<ArrowLeft size={16} />}
             onClick={onBack}
-            style={{ backgroundColor: '#EDF3EA', color: THEME.primaryDark, border: 'none' }}
+            style={{ backgroundColor: THEME.softBtnBg, color: THEME.primaryDark, border: 'none' }}
           />
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -291,7 +291,7 @@ export default function SyllabusDetailView({
               disabled={submitting}
               onClick={() => onEdit(syllabus)}
               style={{
-                backgroundColor: '#EDF3EA',
+                backgroundColor: THEME.softBtnBg,
                 color: THEME.primaryDark,
                 border: 'none',
                 fontWeight: 600,
@@ -388,8 +388,8 @@ export default function SyllabusDetailView({
                     width: 26,
                     height: 26,
                     borderRadius: '50%',
-                    backgroundColor: active ? THEME.primaryDark : '#E2E8F0',
-                    color: active ? '#FFFFFF' : THEME.textMuted,
+                    backgroundColor: active ? THEME.primaryDark : THEME.border,
+                    color: active ? THEME.surface : THEME.textMuted,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -414,7 +414,7 @@ export default function SyllabusDetailView({
                   style={{
                     flex: 1,
                     height: 2,
-                    backgroundColor: idx < currentStepIdx ? THEME.primaryDark : '#E2E8F0',
+                    backgroundColor: idx < currentStepIdx ? THEME.primaryDark : THEME.border,
                   }}
                 />
               )}
@@ -553,7 +553,7 @@ export default function SyllabusDetailView({
                         padding: 14,
                         borderRadius: 8,
                         border: `1px solid ${THEME.border}`,
-                        backgroundColor: '#FAFBF9',
+                        backgroundColor: THEME.subtlePanelBg,
                       }}
                     >
                       {syllabus.submitted_at && (

@@ -161,7 +161,7 @@ export default function SyllabusEditView({
                 { _key: `clo-${Date.now()}`, code: `CLO${clos.length + 1}`, description: '' },
               ])
             }
-            style={{ backgroundColor: '#EDF3EA', color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
+            style={{ backgroundColor: THEME.softBtnBg, color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
           >
             Add Row
           </Button>
@@ -236,7 +236,7 @@ export default function SyllabusEditView({
                 { _key: `wk-${Date.now()}`, week: weeklyPlan.length + 1, topic: '', activities: '' },
               ])
             }
-            style={{ backgroundColor: '#EDF3EA', color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
+            style={{ backgroundColor: THEME.softBtnBg, color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
           >
             Add Row
           </Button>
@@ -338,7 +338,7 @@ export default function SyllabusEditView({
                 { _key: `as-${Date.now()}`, name: '', weight: 0, description: '' },
               ])
             }
-            style={{ backgroundColor: '#EDF3EA', color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
+            style={{ backgroundColor: THEME.softBtnBg, color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
           >
             Add Row
           </Button>
@@ -434,13 +434,13 @@ export default function SyllabusEditView({
           display: 'flex',
           justifyContent: 'flex-end',
           gap: 12,
-          boxShadow: '0 -2px 8px rgba(15, 23, 42, 0.05)',
+          boxShadow: THEME.stickyShadow,
         }}
       >
         <Button
           disabled={saving}
           onClick={onCancel}
-          style={{ backgroundColor: '#F1F5F9', color: THEME.textSub, border: 'none', fontWeight: 600 }}
+          style={{ backgroundColor: THEME.neutralBtnBg, color: THEME.textSub, border: 'none', fontWeight: 600 }}
         >
           Cancel
         </Button>
@@ -448,7 +448,7 @@ export default function SyllabusEditView({
           icon={<Save size={15} />}
           loading={saving}
           onClick={() => handleSave(false)}
-          style={{ backgroundColor: '#EDF3EA', color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
+          style={{ backgroundColor: THEME.softBtnBg, color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
         >
           Save Draft
         </Button>

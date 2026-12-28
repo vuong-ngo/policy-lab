@@ -84,10 +84,10 @@ export default function DashboardView({
   }, [syllabi]);
 
   const kpis = [
-    { label: 'Visible Syllabi', value: stats.total, bg: THEME.primaryDark, color: '#FFFFFF', target: 'list' },
+    { label: 'Visible Syllabi', value: stats.total, bg: THEME.primaryDark, color: THEME.surface, target: 'list' },
     { label: 'Draft', value: stats.draft, bg: THEME.mintBg, color: THEME.primaryDark, target: 'list' },
     { label: 'Pending Approval', value: stats.pending, bg: THEME.peach, color: THEME.peachText, target: 'pending' },
-    { label: 'Approved', value: stats.approved, bg: THEME.primaryLight, color: '#143A1C', target: 'list' },
+    { label: 'Approved', value: stats.approved, bg: THEME.primaryLight, color: THEME.approvedText, target: 'list' },
   ];
 
   const maxVal = Math.max(
@@ -131,7 +131,7 @@ export default function DashboardView({
             borderRadius: 10,
             padding: 24,
             backgroundColor: THEME.surface,
-            boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+            boxShadow: THEME.cardShadow,
           }}
         >
           <div style={{ fontSize: 16, fontWeight: 600, color: THEME.textMain, marginBottom: 16 }}>
@@ -214,7 +214,7 @@ export default function DashboardView({
             borderRadius: 10,
             padding: 24,
             backgroundColor: THEME.surface,
-            boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+            boxShadow: THEME.cardShadow,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -253,7 +253,7 @@ export default function DashboardView({
                             left: 5,
                             top: 14,
                             bottom: 0,
-                            borderLeft: '2px dotted #CBD5E1',
+                            borderLeft: `2px dotted ${THEME.timelineLine}`,
                           }}
                         />
                       )}
@@ -263,7 +263,7 @@ export default function DashboardView({
                           height: 12,
                           borderRadius: '50%',
                           border: `2.5px solid ${dotColor}`,
-                          backgroundColor: '#FFFFFF',
+                          backgroundColor: THEME.surface,
                           marginTop: 5,
                           flexShrink: 0,
                           zIndex: 1,
@@ -315,7 +315,7 @@ export default function DashboardView({
               icon={<ArrowRight size={14} />}
               style={{
                 backgroundColor: THEME.primaryDark,
-                color: '#FFFFFF',
+                color: THEME.surface,
                 border: 'none',
                 fontWeight: 600,
               }}

@@ -158,7 +158,7 @@ export default function SyllabusListView({
           icon={record._restricted ? <Lock size={14} /> : <Eye size={14} />}
           onClick={() => onOpenDetail(record.id)}
           style={{
-            backgroundColor: record._restricted ? THEME.peach : '#EDF3EA',
+            backgroundColor: record._restricted ? THEME.peach : THEME.softBtnBg,
             color: record._restricted ? THEME.peachText : THEME.primaryDark,
             border: 'none',
             fontWeight: 600,
