@@ -82,19 +82,22 @@ def get_course(
         (course_id,),
     )
     # Tuyệt đối không trả danh sách sinh viên khác để đảm bảo NFR-04
-    is_instructor = (
-        db.fetch_one(
-            "SELECT 1 FROM course_instructor WHERE course_id = %s AND username = %s",
-            (course_id, user.subject),
-        )
-        is not None
+    edit_res = decision_core.decide(
+        subject=user.subject,
+        action="edit",
+        resource_type="course",
+        resource_id=course_id,
+        engine=engine,
+        bearer_token=user.token,
+        source="app",
+        purpose="list_filter",
     )
     req_total_ms = log_allowed_request(user, "view", "course", course_id, dec, req_start)
 
     return {
         **row,
         "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
-        "can_edit": is_instructor,
+        "can_edit": edit_res["decision"] == "allow",
         "authz": {
             "decision": dec["decision"],
             "reason": dec["reason"],

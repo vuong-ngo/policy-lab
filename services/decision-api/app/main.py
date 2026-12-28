@@ -92,7 +92,9 @@ def health_check():
 def authorize(req: DecisionRequest):
     """
     Endpoint IF-01 dùng cho bộ chạy ca (run_cases.py) và benchmark (benchmark.py).
+    Chỉ mở khi LAB_MODE=true; ngoài chế độ lab trả 404.
     """
+    lab._require_lab_mode()
     try:
         result = decision_core.decide(
             subject=req.subject,
