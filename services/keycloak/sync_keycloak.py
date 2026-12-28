@@ -7,6 +7,40 @@ import httpx
 from app import db
 
 
+class _KeycloakAdminAuth(httpx.Auth):
+    """Automatically obtains and refreshes Keycloak master admin tokens on 401."""
+
+    def __init__(self, base_url: str, admin_user: str, admin_pass: str) -> None:
+        self._base_url = base_url
+        self._admin_user = admin_user
+        self._admin_pass = admin_pass
+        self._token: Optional[str] = None
+
+    def _fetch_token(self) -> str:
+        with httpx.Client(timeout=30.0) as token_client:
+            resp = token_client.post(
+                f"{self._base_url}/realms/master/protocol/openid-connect/token",
+                data={
+                    "grant_type": "password",
+                    "client_id": "admin-cli",
+                    "username": self._admin_user,
+                    "password": self._admin_pass,
+                },
+            )
+            resp.raise_for_status()
+            return resp.json()["access_token"]
+
+    def auth_flow(self, request: httpx.Request):
+        if not self._token:
+            self._token = self._fetch_token()
+        request.headers["Authorization"] = f"Bearer {self._token}"
+        response = yield request
+        if response.status_code == 401:
+            self._token = self._fetch_token()
+            request.headers["Authorization"] = f"Bearer {self._token}"
+            yield request
+
+
 def _get_admin_token(client: httpx.Client, base_url: str, admin_user: str, admin_pass: str) -> str:
     resp = client.post(
         f"{base_url}/realms/master/protocol/openid-connect/token",
@@ -231,9 +265,9 @@ def sync_db_to_keycloak() -> Dict[str, Any]:
         "SELECT course_id, username FROM enrollment WHERE status = 'active'"
     )
 
-    with httpx.Client(timeout=60.0) as client:
-        admin_token = _get_admin_token(client, base_url, admin_user, admin_pass)
-        headers = {"Authorization": f"Bearer {admin_token}"}
+    auth = _KeycloakAdminAuth(base_url, admin_user, admin_pass)
+    with httpx.Client(timeout=60.0, auth=auth) as client:
+        headers: Dict[str, str] = {}
         api_base = f"{base_url}/admin/realms/{realm}"
 
         kc_client_uuid = _get_client_uuid(client, api_base, headers, client_id)
