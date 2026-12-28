@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Button, ConfigProvider, Table } from 'antd';
+import { Alert, Button, Table } from 'antd';
 import { LogIn, ShieldCheck } from 'lucide-react';
 import { keycloak } from '../auth/keycloak';
 import { THEME } from '../theme';
@@ -24,55 +24,46 @@ export default function LoginView({ authError }) {
   ];
 
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: THEME.primaryDark,
-          fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-          borderRadius: 8,
-        },
+    <div
+      style={{
+        minHeight: '100vh',
+        backgroundColor: THEME.bgApp,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
       }}
     >
       <div
         style={{
-          minHeight: '100vh',
-          backgroundColor: THEME.bgApp,
+          width: '100%',
+          maxWidth: 820,
+          backgroundColor: THEME.surface,
+          borderRadius: 12,
+          border: `1px solid ${THEME.border}`,
+          padding: 32,
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 24,
+          flexDirection: 'column',
+          gap: 20,
+          boxShadow: THEME.loginShadow,
         }}
       >
-        <div
-          style={{
-            width: '100%',
-            maxWidth: 820,
-            backgroundColor: THEME.surface,
-            borderRadius: 12,
-            border: `1px solid ${THEME.border}`,
-            padding: 32,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 20,
-            boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 10,
-                backgroundColor: THEME.primaryDark,
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <ShieldCheck size={26} />
-            </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 10,
+              backgroundColor: THEME.primaryDark,
+              color: THEME.surface,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <ShieldCheck size={26} />
+          </div>
             <div>
               <h1 style={{ margin: 0, fontSize: 22, color: THEME.textMain }}>
                 K6 AuthZ Lab — Syllabus Management
@@ -118,6 +109,7 @@ export default function LoginView({ authError }) {
               size="small"
               bordered
               pagination={false}
+              scroll={{ x: 'max-content' }}
               rowKey="username"
               dataSource={LAB_ACCOUNTS}
               columns={columns}
@@ -128,6 +120,5 @@ export default function LoginView({ authError }) {
           </div>
         </div>
       </div>
-    </ConfigProvider>
   );
 }

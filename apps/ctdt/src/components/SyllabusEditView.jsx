@@ -102,7 +102,7 @@ export default function SyllabusEditView({
         <div style={{ fontSize: 16, fontWeight: 700, color: THEME.textMain, marginBottom: 16 }}>
           1. General Information &amp; Objectives
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 1fr 1fr', gap: 16, marginBottom: 16 }}>
+        <div className="ctdt-form-grid-4" style={{ marginBottom: 16 }}>
           <div>
             <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Code</div>
             <Input value={syllabus.id} disabled />
@@ -161,7 +161,7 @@ export default function SyllabusEditView({
                 { _key: `clo-${Date.now()}`, code: `CLO${clos.length + 1}`, description: '' },
               ])
             }
-            style={{ backgroundColor: '#EDF3EA', color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
+            style={{ backgroundColor: THEME.softBtnBg, color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
           >
             Add Row
           </Button>
@@ -169,6 +169,7 @@ export default function SyllabusEditView({
         <Table
           bordered
           pagination={false}
+          scroll={{ x: 'max-content' }}
           rowKey="_key"
           dataSource={clos}
           columns={[
@@ -179,6 +180,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 90 }}
                   onChange={(e) =>
                     setClos(clos.map((c) => (c._key === rec._key ? { ...c, code: e.target.value } : c)))
                   }
@@ -191,6 +193,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 240 }}
                   onChange={(e) =>
                     setClos(
                       clos.map((c) => (c._key === rec._key ? { ...c, description: e.target.value } : c))
@@ -236,7 +239,7 @@ export default function SyllabusEditView({
                 { _key: `wk-${Date.now()}`, week: weeklyPlan.length + 1, topic: '', activities: '' },
               ])
             }
-            style={{ backgroundColor: '#EDF3EA', color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
+            style={{ backgroundColor: THEME.softBtnBg, color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
           >
             Add Row
           </Button>
@@ -244,6 +247,7 @@ export default function SyllabusEditView({
         <Table
           bordered
           pagination={false}
+          scroll={{ x: 'max-content' }}
           rowKey="_key"
           dataSource={weeklyPlan}
           columns={[
@@ -254,7 +258,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <InputNumber
                   min={1}
-                  style={{ width: '100%' }}
+                  style={{ width: '100%', minWidth: 70 }}
                   value={val}
                   onChange={(v) =>
                     setWeeklyPlan(
@@ -270,6 +274,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 200 }}
                   onChange={(e) =>
                     setWeeklyPlan(
                       weeklyPlan.map((w) => (w._key === rec._key ? { ...w, topic: e.target.value } : w))
@@ -284,6 +289,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 200 }}
                   onChange={(e) =>
                     setWeeklyPlan(
                       weeklyPlan.map((w) =>
@@ -338,7 +344,7 @@ export default function SyllabusEditView({
                 { _key: `as-${Date.now()}`, name: '', weight: 0, description: '' },
               ])
             }
-            style={{ backgroundColor: '#EDF3EA', color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
+            style={{ backgroundColor: THEME.softBtnBg, color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
           >
             Add Row
           </Button>
@@ -356,6 +362,7 @@ export default function SyllabusEditView({
         <Table
           bordered
           pagination={false}
+          scroll={{ x: 'max-content' }}
           rowKey="_key"
           dataSource={assessments}
           columns={[
@@ -365,6 +372,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 180 }}
                   onChange={(e) =>
                     setAssessments(
                       assessments.map((a) => (a._key === rec._key ? { ...a, name: e.target.value } : a))
@@ -381,7 +389,7 @@ export default function SyllabusEditView({
                 <InputNumber
                   min={0}
                   max={100}
-                  style={{ width: '100%' }}
+                  style={{ width: '100%', minWidth: 80 }}
                   value={val}
                   onChange={(v) =>
                     setAssessments(
@@ -397,6 +405,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 200 }}
                   onChange={(e) =>
                     setAssessments(
                       assessments.map((a) =>
@@ -433,14 +442,15 @@ export default function SyllabusEditView({
           padding: '14px 24px',
           display: 'flex',
           justifyContent: 'flex-end',
+          flexWrap: 'wrap',
           gap: 12,
-          boxShadow: '0 -2px 8px rgba(15, 23, 42, 0.05)',
+          boxShadow: THEME.stickyShadow,
         }}
       >
         <Button
           disabled={saving}
           onClick={onCancel}
-          style={{ backgroundColor: '#F1F5F9', color: THEME.textSub, border: 'none', fontWeight: 600 }}
+          style={{ backgroundColor: THEME.neutralBtnBg, color: THEME.textSub, border: 'none', fontWeight: 600 }}
         >
           Cancel
         </Button>
@@ -448,7 +458,7 @@ export default function SyllabusEditView({
           icon={<Save size={15} />}
           loading={saving}
           onClick={() => handleSave(false)}
-          style={{ backgroundColor: '#EDF3EA', color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
+          style={{ backgroundColor: THEME.softBtnBg, color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
         >
           Save Draft
         </Button>

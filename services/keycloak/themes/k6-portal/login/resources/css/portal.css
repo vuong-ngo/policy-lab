@@ -1,31 +1,35 @@
 /* ==========================================================================
    K6 Portal SSO Login Theme — Split Flat Modern Stylesheet (Zero Gradients)
-   Client palettes: CTDT (Ocean Teal #0F6E6E) | Moodle (Royal Blue #1E40AF)
+   Client palettes: CTDT (Forest Green #457A4C) | Moodle (Royal Blue #1E40AF)
    ========================================================================== */
 
 :root {
-  --portal-bg: #eef2f6;
+  --portal-bg: #f5f7f5;
   --portal-surface: #ffffff;
-  --portal-subtle: #f8fafc;
+  --portal-subtle: #eef5e6;
   --portal-border: #e2e8f0;
   --portal-border-strong: #cbd5e1;
   --portal-ink: #0f172a;
   --portal-muted: #475569;
   --portal-faint: #64748b;
 
-  /* Default & CTDT: Academic Ocean Teal */
-  --portal-accent: #0f6e6e;
-  --portal-accent-hover: #0b5656;
-  --portal-accent-soft: #e6f4f4;
-  --portal-accent-ring: rgba(15, 110, 110, 0.18);
-  --portal-aside-bg: #0d2532;
-  --portal-aside-card: #133242;
-  --portal-aside-border: #1e4255;
-  --portal-aside-dot: #2dd4bf;
+  /* Default & CTDT: Syllabus Management Green Palette */
+  --portal-accent: #457a4c;
+  --portal-accent-hover: #36623c;
+  --portal-accent-soft: #dcefc4;
+  --portal-accent-ring: rgba(69, 122, 76, 0.22);
+  --portal-aside-bg: #457a4c;
+  --portal-aside-card: #3a6840;
+  --portal-aside-border: rgba(220, 239, 196, 0.28);
+  --portal-aside-dot: #ffbb91;
+  --portal-aside-muted: #dcefc4;
+  --portal-live-dot: #93d486;
 }
 
 body[data-client="moodle"] {
   /* Moodle LMS: Academic Royal Blue */
+  --portal-bg: #eef2f6;
+  --portal-subtle: #f8fafc;
   --portal-accent: #1e40af;
   --portal-accent-hover: #1e3a8a;
   --portal-accent-soft: #eff6ff;
@@ -34,6 +38,8 @@ body[data-client="moodle"] {
   --portal-aside-card: #1a305e;
   --portal-aside-border: #264178;
   --portal-aside-dot: #60a5fa;
+  --portal-aside-muted: #cbd5e1;
+  --portal-live-dot: #10b981;
 }
 
 *,
@@ -125,7 +131,7 @@ body.k6-sso-body {
   margin: 10px 0 0;
   font-size: 14px;
   line-height: 1.6;
-  color: #cbd5e1;
+  color: var(--portal-aside-muted);
 }
 
 .k6-sso-features {
@@ -169,7 +175,7 @@ body.k6-sso-body {
   margin-top: 2px;
   font-size: 12px;
   line-height: 1.5;
-  color: #94a3b8;
+  color: var(--portal-aside-muted);
 }
 
 .k6-sso-status-bar {
@@ -180,14 +186,14 @@ body.k6-sso-body {
   border-top: 1px solid var(--portal-aside-border);
   font-size: 12px;
   font-weight: 500;
-  color: #cbd5e1;
+  color: var(--portal-aside-muted);
 }
 
 .k6-sso-live-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #10b981;
+  background: var(--portal-live-dot);
 }
 
 /* --- Right Authentication Panel (Crisp White) --- */
