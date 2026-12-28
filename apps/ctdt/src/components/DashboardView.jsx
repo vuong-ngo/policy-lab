@@ -84,10 +84,10 @@ export default function DashboardView({
   }, [syllabi]);
 
   const kpis = [
-    { label: 'Visible Syllabi', value: stats.total, bg: THEME.primaryDark, color: '#FFFFFF' },
-    { label: 'Draft', value: stats.draft, bg: THEME.mintBg, color: THEME.primaryDark },
-    { label: 'Pending Approval', value: stats.pending, bg: THEME.peach, color: THEME.peachText },
-    { label: 'Approved', value: stats.approved, bg: THEME.primaryLight, color: '#143A1C' },
+    { label: 'Visible Syllabi', value: stats.total, bg: THEME.primaryDark, color: '#FFFFFF', target: 'list' },
+    { label: 'Draft', value: stats.draft, bg: THEME.mintBg, color: THEME.primaryDark, target: 'list' },
+    { label: 'Pending Approval', value: stats.pending, bg: THEME.peach, color: THEME.peachText, target: 'pending' },
+    { label: 'Approved', value: stats.approved, bg: THEME.primaryLight, color: '#143A1C', target: 'list' },
   ];
 
   const maxVal = Math.max(
@@ -101,7 +101,7 @@ export default function DashboardView({
         {kpis.map((k) => (
           <div
             key={k.label}
-            onClick={() => onNavigate('list')}
+            onClick={() => onNavigate(k.target)}
             style={{
               backgroundColor: k.bg,
               color: k.color,

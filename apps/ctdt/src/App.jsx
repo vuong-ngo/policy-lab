@@ -1,18 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ConfigProvider, Modal, Select, Spin, message } from 'antd';
+import { Alert, Button, ConfigProvider, Modal, Select, Spin, Tooltip, message } from 'antd';
 import {
   BookOpen,
   Building2,
   Clock,
   FileText,
   GraduationCap,
+  HelpCircle,
   LayoutGrid,
   Lock,
   LogOut,
 } from 'lucide-react';
 import { getAppConfig, initKeycloak, keycloak } from './auth/keycloak';
 import { apiRequest } from './api/client';
-import { AUTH_ENGINES, THEME, getRoleLabel } from './theme';
+import { AUTH_ENGINES, THEME, getErrorDetail, getRoleLabel } from './theme';
 import LoginView from './components/LoginView';
 import DashboardView from './components/DashboardView';
 import SyllabusListView from './components/SyllabusListView';
@@ -32,6 +33,7 @@ export default function App() {
   const [engine, setEngine] = useState('opa');
 
   const [loading, setLoading] = useState(false);
+  const [apiErrors, setApiErrors] = useState([]);
   const [profile, setProfile] = useState(null);
   const [syllabi, setSyllabi] = useState([]);
   const [catalog, setCatalog] = useState({ syllabi: [] });
@@ -44,37 +46,64 @@ export default function App() {
   const loadAllData = useCallback(
     async (selectedEngine) => {
       setLoading(true);
-      try {
-        const [meRes, sylRes] = await Promise.all([
-          apiRequest('/api/me', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-          apiRequest('/api/syllabi', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        ]);
-        setProfile(meRes);
-        setSyllabi(sylRes.items || []);
+      const errors = [];
+      const requests = [
+        {
+          label: 'User profile',
+          promise: apiRequest('/api/me', {
+            engine: selectedEngine,
+            onUnauthorized: handleUnauthorized,
+          }),
+          onSuccess: (res) => setProfile(res),
+        },
+        {
+          label: 'Syllabi',
+          promise: apiRequest('/api/syllabi', {
+            engine: selectedEngine,
+            onUnauthorized: handleUnauthorized,
+          }),
+          onSuccess: (res) => setSyllabi(res?.items || []),
+        },
+      ];
 
-        if (labMode) {
-          const [catRes, engRes] = await Promise.all([
-            apiRequest('/api/lab/catalog', {
+      if (labMode) {
+        requests.push(
+          {
+            label: 'Syllabus directory',
+            promise: apiRequest('/api/lab/catalog', {
               engine: selectedEngine,
               onUnauthorized: handleUnauthorized,
             }),
-            apiRequest('/api/lab/engine', {
+            onSuccess: (res) => setCatalog(res || { syllabi: [] }),
+          },
+          {
+            label: 'Active engine',
+            promise: apiRequest('/api/lab/engine', {
               engine: selectedEngine,
               onUnauthorized: handleUnauthorized,
             }),
-          ]);
-          setCatalog(catRes || { syllabi: [] });
-          if (engRes?.engine && !selectedEngine) {
-            setEngine(engRes.engine);
+            onSuccess: (res) => {
+              if (res?.engine && !selectedEngine) {
+                setEngine(res.engine);
+              }
+            },
           }
-        }
-      } catch (err) {
-        if (err.status !== 401) {
-          console.error('Error loading dashboard data:', err);
-        }
-      } finally {
-        setLoading(false);
+        );
       }
+
+      const results = await Promise.allSettled(requests.map((r) => r.promise));
+      results.forEach((result, idx) => {
+        if (result.status === 'fulfilled') {
+          requests[idx].onSuccess(result.value);
+        } else if (result.reason?.status !== 401) {
+          errors.push(
+            `${requests[idx].label}: ${getErrorDetail(result.reason, 'Unable to load data.')}`
+          );
+        }
+      });
+
+      setApiErrors(errors);
+      setLoading(false);
     },
     [handleUnauthorized, labMode]
   );
@@ -164,7 +193,9 @@ export default function App() {
           onUnauthorized: handleUnauthorized,
         });
       } catch (err) {
-        console.error('Error syncing default engine:', err);
+        if (err.status !== 401) {
+          message.warning(getErrorDetail(err, 'Unable to update default engine on server.'));
+        }
       }
     }
     const found = AUTH_ENGINES.find((e) => e.value === next);
@@ -243,7 +274,7 @@ export default function App() {
           {labMode && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span style={{ fontSize: 13.5, color: THEME.textSub, fontWeight: 500 }}>
-                Engine (X-Auth-Engine):
+                Authorization Engine:
               </span>
               <Select
                 value={engine}
@@ -401,34 +432,76 @@ export default function App() {
                   {getRoleLabel(profile?.role)}
                 </div>
               </div>
-              <button
-                onClick={() => {
-                  Modal.confirm({
-                    title: 'Sign out?',
-                    content: `Sign out of ${displayName} (${profile?.username || ''})?`,
-                    okText: 'Sign out',
-                    cancelText: 'Cancel',
-                    okButtonProps: { style: { backgroundColor: THEME.primaryDark, border: 'none' } },
-                    onOk: () => keycloak.logout({ redirectUri: window.location.origin }),
-                  });
-                }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  backgroundColor: THEME.peach,
-                  color: THEME.peachText,
-                  border: 'none',
-                  borderRadius: 20,
-                  padding: '6px 14px',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                <LogOut size={15} />
-                Sign out
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <button
+                  onClick={() => {
+                    Modal.confirm({
+                      title: 'Sign out?',
+                      content: `Sign out of ${displayName} (${profile?.username || ''})?`,
+                      okText: 'Sign out',
+                      cancelText: 'Cancel',
+                      okButtonProps: { style: { backgroundColor: THEME.primaryDark, border: 'none' } },
+                      onOk: () => keycloak.logout({ redirectUri: window.location.origin }),
+                    });
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    backgroundColor: THEME.peach,
+                    color: THEME.peachText,
+                    border: 'none',
+                    borderRadius: 20,
+                    padding: '6px 14px',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <LogOut size={15} />
+                  Sign out
+                </button>
+                <Tooltip title="Workflow Help">
+                  <button
+                    aria-label="Workflow Help"
+                    onClick={() => {
+                      Modal.info({
+                        title: 'Syllabus Workflow Guide',
+                        okText: 'Close',
+                        okButtonProps: { style: { backgroundColor: THEME.primaryDark, border: 'none' } },
+                        content: (
+                          <div style={{ fontSize: 13.5, lineHeight: 1.6, marginTop: 8 }}>
+                            <p style={{ marginTop: 0 }}>
+                              <strong>Draft:</strong> Lecturers in the primary department can edit and submit for approval.
+                            </p>
+                            <p>
+                              <strong>Pending Approval:</strong> Department Heads in the same department can approve or reject (with a reason).
+                            </p>
+                            <p style={{ marginBottom: 0 }}>
+                              <strong>Approved:</strong> Department Heads can open a new revision (archives the current version and returns to Draft).
+                            </p>
+                          </div>
+                        ),
+                      });
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 32,
+                      height: 32,
+                      backgroundColor: THEME.mintBg,
+                      color: THEME.primaryDark,
+                      border: 'none',
+                      borderRadius: '50%',
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <HelpCircle size={16} />
+                  </button>
+                </Tooltip>
+              </div>
             </div>
           </aside>
 
@@ -439,6 +512,22 @@ export default function App() {
             </div>
 
             <div style={{ flex: 1, padding: '24px 28px' }}>
+              {apiErrors.length > 0 && (
+                <Alert
+                  type="error"
+                  showIcon
+                  closable
+                  onClose={() => setApiErrors([])}
+                  style={{ marginBottom: 18 }}
+                  message="Some data could not be loaded"
+                  description={apiErrors.join(' · ')}
+                  action={
+                    <Button size="small" onClick={() => loadAllData(engine)}>
+                      Retry
+                    </Button>
+                  }
+                />
+              )}
               {loading && activePage !== 'detail' && activePage !== 'edit' ? (
                 <div style={{ display: 'flex', justifyContent: 'center', padding: '60px 0' }}>
                   <Spin size="large" />

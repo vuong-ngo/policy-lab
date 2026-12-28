@@ -12,6 +12,21 @@ import { apiRequest } from '../api/client';
 import FlatBadge from './FlatBadge';
 import { STATUS_CONFIG, THEME, formatDateTime, getErrorDetail } from '../theme';
 
+function normalizeObjectiveText(text) {
+  return String(text || '')
+    .trim()
+    .replace(/^mục tiêu học phần\s*:\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function isDuplicateSummary(objectives, noiDung) {
+  const a = normalizeObjectiveText(objectives);
+  const b = normalizeObjectiveText(noiDung);
+  if (!a || !b) return true;
+  return a === b;
+}
+
 export default function SyllabusDetailView({
   syllabusId,
   activeEngine,
@@ -23,6 +38,7 @@ export default function SyllabusDetailView({
   const [loading, setLoading] = useState(true);
   const [syllabus, setSyllabus] = useState(null);
   const [versions, setVersions] = useState([]);
+  const [versionsError, setVersionsError] = useState('');
   const [forbidden, setForbidden] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -46,14 +62,18 @@ export default function SyllabusDetailView({
         onUnauthorized,
       });
       setSyllabus(detail);
+      setVersionsError('');
       try {
         const verRes = await apiRequest(
           `/api/syllabi/${encodeURIComponent(syllabusId)}/versions`,
           { engine: activeEngine, onUnauthorized }
         );
         setVersions(verRes.items || []);
-      } catch {
+      } catch (verErr) {
         setVersions([]);
+        if (verErr.status !== 401) {
+          setVersionsError(getErrorDetail(verErr, 'Failed to load version history.'));
+        }
       }
     } catch (err) {
       if (err.status === 403) {
@@ -455,7 +475,7 @@ export default function SyllabusDetailView({
                     <div style={{ fontSize: 14, color: THEME.textSub, lineHeight: 1.6 }}>
                       {syllabus.objectives || syllabus.noi_dung || '—'}
                     </div>
-                    {syllabus.noi_dung && syllabus.objectives && syllabus.noi_dung !== syllabus.objectives && (
+                    {!isDuplicateSummary(syllabus.objectives, syllabus.noi_dung) && (
                       <div style={{ fontSize: 13.5, color: THEME.textMuted, marginTop: 8, lineHeight: 1.6 }}>
                         {syllabus.noi_dung}
                       </div>
@@ -498,8 +518,17 @@ export default function SyllabusDetailView({
                   </div>
 
                   <div>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: THEME.textMain, marginBottom: 10 }}>
-                      4. Assessments
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: THEME.textMain }}>
+                        4. Assessments
+                      </span>
+                      {(syllabus.assessments || []).length > 0 && (
+                        <FlatBadge
+                          label={`Total: ${(syllabus.assessments || []).reduce((s, a) => s + Number(a.weight || 0), 0)}%`}
+                          bg={THEME.mintBg}
+                          color={THEME.primaryDark}
+                        />
+                      )}
                     </div>
                     <Table
                       bordered
@@ -514,6 +543,45 @@ export default function SyllabusDetailView({
                       ]}
                     />
                   </div>
+
+                  {(syllabus.submitted_at || syllabus.approved_at || syllabus.revision_doc_no) && (
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                        gap: 14,
+                        padding: 14,
+                        borderRadius: 8,
+                        border: `1px solid ${THEME.border}`,
+                        backgroundColor: '#FAFBF9',
+                      }}
+                    >
+                      {syllabus.submitted_at && (
+                        <div>
+                          <div style={{ fontSize: 12, color: THEME.textMuted }}>Last Submitted</div>
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: THEME.textMain }}>
+                            {syllabus.submitted_by || '—'} · {formatDateTime(syllabus.submitted_at)}
+                          </div>
+                        </div>
+                      )}
+                      {syllabus.approved_at && (
+                        <div>
+                          <div style={{ fontSize: 12, color: THEME.textMuted }}>Last Approved</div>
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: THEME.textMain }}>
+                            {syllabus.approved_by || '—'} · {formatDateTime(syllabus.approved_at)}
+                          </div>
+                        </div>
+                      )}
+                      {syllabus.revision_doc_no && (
+                        <div>
+                          <div style={{ fontSize: 12, color: THEME.textMuted }}>Revision Reference</div>
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: THEME.textMain }}>
+                            {syllabus.revision_doc_no} ({syllabus.revision_semester || '—'})
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               ),
             },
@@ -521,7 +589,8 @@ export default function SyllabusDetailView({
               key: 'history',
               label: `Version History (${versions.length})`,
               children: (
-                <div style={{ marginTop: 12 }}>
+                <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {versionsError && <Alert type="warning" showIcon message={versionsError} />}
                   {versions.length === 0 ? (
                     <Empty description="No archived versions yet. Opening a revision on an approved syllabus records the previous version here." />
                   ) : (

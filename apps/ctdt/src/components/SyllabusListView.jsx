@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Button, Empty, Input, Select, Table } from 'antd';
+import { Button, Empty, Input, Select, Table, Tooltip } from 'antd';
 import { Eye, Lock, Search } from 'lucide-react';
 import FlatBadge from './FlatBadge';
 import { STATUS_CONFIG, THEME, formatDateTime } from '../theme';
@@ -21,39 +21,81 @@ export default function SyllabusListView({
     ];
   }, [syllabi]);
 
-  const filteredSyllabi = useMemo(() => {
+  const combinedRows = useMemo(() => {
+    const visibleIds = new Set(syllabi.map((s) => s.id));
+    const accessible = syllabi.map((item) => ({ ...item, _restricted: false }));
+    const restricted = (catalogSyllabi || [])
+      .filter((item) => !visibleIds.has(item.id))
+      .map((item) => ({
+        id: item.id,
+        ten: item.ten,
+        khoa: item.khoa,
+        credits: null,
+        semester: null,
+        version: null,
+        status: null,
+        updated_at: null,
+        _restricted: true,
+      }));
+    return [...accessible, ...restricted].sort((a, b) => a.id.localeCompare(b.id));
+  }, [syllabi, catalogSyllabi]);
+
+  const filteredRows = useMemo(() => {
     const q = searchText.trim().toLowerCase();
-    return syllabi.filter((item) => {
+    return combinedRows.filter((item) => {
       const matchSearch =
         !q ||
         item.id.toLowerCase().includes(q) ||
         (item.ten || '').toLowerCase().includes(q);
+      if (item._restricted) {
+        return matchSearch && filterStatus === 'all' && filterSemester === 'all';
+      }
       const matchStatus = filterStatus === 'all' || item.status === filterStatus;
       const matchSemester = filterSemester === 'all' || item.semester === filterSemester;
       return matchSearch && matchStatus && matchSemester;
     });
-  }, [syllabi, searchText, filterStatus, filterSemester]);
-
-  const visibleIds = useMemo(() => new Set(syllabi.map((s) => s.id)), [syllabi]);
-
-  const otherDeptSyllabi = useMemo(
-    () => (catalogSyllabi || []).filter((item) => !visibleIds.has(item.id)),
-    [catalogSyllabi, visibleIds]
-  );
+  }, [combinedRows, searchText, filterStatus, filterSemester]);
 
   const columns = [
     {
       title: 'Code',
       dataIndex: 'id',
       key: 'id',
-      width: 145,
-      render: (text) => <span style={{ fontWeight: 600, color: THEME.primaryDark }}>{text}</span>,
+      width: 155,
+      render: (text, record) => (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            fontWeight: 600,
+            color: record._restricted ? THEME.textSub : THEME.primaryDark,
+          }}
+        >
+          {record._restricted && (
+            <Tooltip title="Belongs to another department">
+              <Lock size={14} color={THEME.peachText} />
+            </Tooltip>
+          )}
+          {text}
+        </span>
+      ),
     },
     {
       title: 'Syllabus Title',
       dataIndex: 'ten',
       key: 'ten',
-      render: (text) => <span style={{ fontWeight: 500, color: THEME.textMain }}>{text}</span>,
+      render: (text, record) => (
+        <a
+          onClick={() => onOpenDetail(record.id)}
+          style={{
+            fontWeight: 500,
+            color: record._restricted ? THEME.textSub : THEME.textMain,
+          }}
+        >
+          {text}
+        </a>
+      ),
     },
     {
       title: 'Credits',
@@ -61,6 +103,7 @@ export default function SyllabusListView({
       key: 'credits',
       width: 85,
       align: 'center',
+      render: (v, record) => (record._restricted ? '—' : v ?? 0),
     },
     {
       title: 'Department',
@@ -74,7 +117,7 @@ export default function SyllabusListView({
       key: 'version',
       width: 90,
       align: 'center',
-      render: (v) => `v${v ?? 1}`,
+      render: (v, record) => (record._restricted ? '—' : `v${v ?? 1}`),
     },
     {
       title: 'Status',
@@ -82,7 +125,17 @@ export default function SyllabusListView({
       key: 'status',
       width: 150,
       align: 'center',
-      render: (st) => {
+      render: (st, record) => {
+        if (record._restricted) {
+          return (
+            <FlatBadge
+              label="Restricted"
+              bg={THEME.cream}
+              color={THEME.textSub}
+              minWidth={112}
+            />
+          );
+        }
         const cfg = STATUS_CONFIG[st] || STATUS_CONFIG.draft;
         return <FlatBadge label={cfg.label} bg={cfg.bg} color={cfg.color} minWidth={112} />;
       },
@@ -92,21 +145,21 @@ export default function SyllabusListView({
       dataIndex: 'updated_at',
       key: 'updated_at',
       width: 165,
-      render: (val) => formatDateTime(val),
+      render: (val, record) => (record._restricted ? '—' : formatDateTime(val)),
     },
     {
       title: 'Action',
       key: 'actions',
-      width: 110,
+      width: 115,
       align: 'center',
       render: (_, record) => (
         <Button
           size="small"
-          icon={<Eye size={14} />}
+          icon={record._restricted ? <Lock size={14} /> : <Eye size={14} />}
           onClick={() => onOpenDetail(record.id)}
           style={{
-            backgroundColor: '#EDF3EA',
-            color: THEME.primaryDark,
+            backgroundColor: record._restricted ? THEME.peach : '#EDF3EA',
+            color: record._restricted ? THEME.peachText : THEME.primaryDark,
             border: 'none',
             fontWeight: 600,
           }}
@@ -117,133 +170,62 @@ export default function SyllabusListView({
     },
   ];
 
-  const otherColumns = [
-    {
-      title: 'Code',
-      dataIndex: 'id',
-      key: 'id',
-      width: 145,
-      render: (text) => <span style={{ fontWeight: 600, color: THEME.textSub }}>{text}</span>,
-    },
-    {
-      title: 'Syllabus Title',
-      dataIndex: 'ten',
-      key: 'ten',
-    },
-    {
-      title: 'Department',
-      dataIndex: 'khoa',
-      key: 'khoa',
-      width: 120,
-    },
-    {
-      title: 'Access Check',
-      key: 'actions',
-      width: 170,
-      align: 'center',
-      render: (_, record) => (
-        <Button
-          size="small"
-          icon={<Lock size={14} />}
-          onClick={() => onOpenDetail(record.id)}
-          style={{
-            backgroundColor: THEME.peach,
-            color: THEME.peachText,
-            border: 'none',
-            fontWeight: 600,
-          }}
-        >
-          Open (Test 403)
-        </Button>
-      ),
-    },
-  ];
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div
+      style={{
+        backgroundColor: THEME.surface,
+        borderRadius: 10,
+        padding: 24,
+        border: `1px solid ${THEME.border}`,
+      }}
+    >
       <div
         style={{
-          backgroundColor: THEME.surface,
-          borderRadius: 10,
-          padding: 24,
-          border: `1px solid ${THEME.border}`,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 12,
+          marginBottom: 20,
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
-            marginBottom: 20,
-          }}
-        >
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Input
-              prefix={<Search size={16} color={THEME.textMuted} />}
-              placeholder="Search by syllabus code or title..."
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              style={{ width: 280 }}
-              allowClear
-            />
-            <Select
-              value={filterStatus}
-              onChange={setFilterStatus}
-              style={{ width: 175 }}
-              options={[
-                { value: 'all', label: 'All statuses' },
-                { value: 'draft', label: 'Draft' },
-                { value: 'pending', label: 'Pending Approval' },
-                { value: 'approved', label: 'Approved' },
-              ]}
-            />
-            <Select
-              value={filterSemester}
-              onChange={setFilterSemester}
-              style={{ width: 175 }}
-              options={semesterOptions}
-            />
-          </div>
-        </div>
-
-        <Table
-          dataSource={filteredSyllabi}
-          columns={columns}
-          rowKey="id"
-          bordered
-          pagination={{ pageSize: 8 }}
-          locale={{ emptyText: <Empty description="No accessible syllabi found" /> }}
-        />
-      </div>
-
-      {otherDeptSyllabi.length > 0 && (
-        <div
-          style={{
-            backgroundColor: THEME.surface,
-            borderRadius: 10,
-            padding: 24,
-            border: `1px solid ${THEME.border}`,
-          }}
-        >
-          <div style={{ fontSize: 15, fontWeight: 700, color: THEME.textMain, marginBottom: 4 }}>
-            Other Department Syllabi (Lab Catalog)
-          </div>
-          <div style={{ fontSize: 13.5, color: THEME.textSub, marginBottom: 16 }}>
-            Loaded from <code>/api/lab/catalog</code>. Opening any item sends a real{' '}
-            <code>GET /api/syllabi/{'{id}'}</code> request so you can verify the HTTP 403 response and server reason.
-          </div>
-          <Table
-            dataSource={otherDeptSyllabi}
-            columns={otherColumns}
-            rowKey="id"
-            bordered
-            size="small"
-            pagination={false}
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Input
+            prefix={<Search size={16} color={THEME.textMuted} />}
+            placeholder="Search by syllabus code or title..."
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            style={{ width: 280 }}
+            allowClear
+          />
+          <Select
+            value={filterStatus}
+            onChange={setFilterStatus}
+            style={{ width: 175 }}
+            options={[
+              { value: 'all', label: 'All statuses' },
+              { value: 'draft', label: 'Draft' },
+              { value: 'pending', label: 'Pending Approval' },
+              { value: 'approved', label: 'Approved' },
+            ]}
+          />
+          <Select
+            value={filterSemester}
+            onChange={setFilterSemester}
+            style={{ width: 175 }}
+            options={semesterOptions}
           />
         </div>
-      )}
+      </div>
+
+      <Table
+        dataSource={filteredRows}
+        columns={columns}
+        rowKey="id"
+        bordered
+        pagination={{ pageSize: 8 }}
+        locale={{ emptyText: <Empty description="No matching syllabi found" /> }}
+      />
     </div>
   );
 }
