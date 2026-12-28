@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS khoa (
 CREATE TABLE IF NOT EXISTS app_user (
     username VARCHAR(64) PRIMARY KEY,
     ho_ten VARCHAR(255) NOT NULL,
-    role VARCHAR(32) NOT NULL CHECK (role IN ('giang_vien', 'sinh_vien', 'truong_khoa')),
+    role VARCHAR(32) NOT NULL CHECK (role IN ('giang_vien', 'sinh_vien')),
     khoa_ma VARCHAR(32) NOT NULL REFERENCES khoa(ma) ON UPDATE CASCADE
 );
 
@@ -31,18 +31,6 @@ CREATE TABLE IF NOT EXISTS syllabus (
     clos JSONB NOT NULL DEFAULT '[]',
     weekly_plan JSONB NOT NULL DEFAULT '[]',
     assessments JSONB NOT NULL DEFAULT '[]',
-    status VARCHAR(16) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'pending', 'approved')),
-    version INTEGER NOT NULL DEFAULT 1,
-    submitted_by VARCHAR(64),
-    submitted_at TIMESTAMPTZ,
-    approved_by VARCHAR(64),
-    approved_at TIMESTAMPTZ,
-    rejected_by VARCHAR(64),
-    rejected_at TIMESTAMPTZ,
-    reject_reason TEXT NOT NULL DEFAULT '',
-    revision_doc_no VARCHAR(128) NOT NULL DEFAULT '',
-    revision_reason TEXT NOT NULL DEFAULT '',
-    revision_semester VARCHAR(64) NOT NULL DEFAULT '',
     updated_by VARCHAR(64),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -108,18 +96,3 @@ CREATE TABLE IF NOT EXISTS benchmark_run (
 );
 
 CREATE INDEX IF NOT EXISTS idx_benchmark_run_started ON benchmark_run (started_at DESC);
-
-CREATE TABLE IF NOT EXISTS syllabus_version (
-    id BIGSERIAL PRIMARY KEY,
-    syllabus_id VARCHAR(64) NOT NULL REFERENCES syllabus(id) ON DELETE CASCADE,
-    version INTEGER NOT NULL,
-    snapshot_json JSONB NOT NULL,
-    revision_doc_no VARCHAR(128) NOT NULL,
-    revision_reason TEXT NOT NULL,
-    revision_semester VARCHAR(64) NOT NULL,
-    revised_by VARCHAR(64) NOT NULL,
-    revised_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_syllabus_version_syllabus
-    ON syllabus_version (syllabus_id, version DESC);

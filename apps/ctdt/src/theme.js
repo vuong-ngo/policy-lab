@@ -86,27 +86,6 @@ export const ANTD_THEME = {
   },
 };
 
-export const STATUS_CONFIG = {
-  draft: {
-    label: 'Draft',
-    bg: THEME.roseSoft,
-    color: THEME.draftText,
-    barColor: THEME.cream,
-  },
-  pending: {
-    label: 'Pending Approval',
-    bg: THEME.peach,
-    color: THEME.peachText,
-    barColor: THEME.peach,
-  },
-  approved: {
-    label: 'Approved',
-    bg: THEME.mintBg,
-    color: THEME.primaryDark,
-    barColor: THEME.primaryDark,
-  },
-};
-
 export const AUTH_ENGINES = [
   { value: 'opa', label: 'OPA (Rego / HTTP)' },
   { value: 'cedar', label: 'Cedar (Rust / HTTP)' },
@@ -115,7 +94,6 @@ export const AUTH_ENGINES = [
 
 export const ROLE_LABELS = {
   giang_vien: 'Lecturer',
-  truong_khoa: 'Department Head',
   sinh_vien: 'Student',
 };
 

@@ -5,11 +5,9 @@ import { keycloak } from '../auth/keycloak';
 import { THEME } from '../theme';
 
 const LAB_ACCOUNTS = [
-  { username: 'gv_cntt_01', role: 'Lecturer', dept: 'CNTT', scenario: 'Edit & submit DC-CNTT-001 (draft); manage LMS-ATTT01' },
-  { username: 'gv_toan_01', role: 'Lecturer', dept: 'TOAN', scenario: 'Edit & submit DC-TOAN-001 (draft); manage LMS-GT01' },
+  { username: 'gv_cntt_01', role: 'Lecturer', dept: 'CNTT', scenario: 'View & edit DC-CNTT-001; manage LMS-ATTT01' },
+  { username: 'gv_toan_01', role: 'Lecturer', dept: 'TOAN', scenario: 'View & edit DC-TOAN-001; manage LMS-GT01' },
   { username: 'gv_kiem_2khoa', role: 'Lecturer', dept: 'CNTT (secondary: TOAN)', scenario: 'Boundary case CT06 (primary department only)' },
-  { username: 'truong_khoa_cntt', role: 'Department Head', dept: 'CNTT', scenario: 'Approve, reject & revise DC-CNTT-001' },
-  { username: 'truong_khoa_toan', role: 'Department Head', dept: 'TOAN', scenario: 'Approve, reject & revise DC-TOAN-001' },
   { username: 'sv_01', role: 'Student', dept: 'CNTT', scenario: 'Denied on syllabi (FR-02); enrolled in LMS-ATTT01' },
   { username: 'sv_02', role: 'Student', dept: 'CNTT', scenario: 'Denied on syllabi; enrolled in LMS-GT01' },
   { username: 'sv_huy', role: 'Student', dept: 'CNTT', scenario: 'Boundary case LM03 (cancelled enrollment)' },

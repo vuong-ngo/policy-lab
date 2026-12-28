@@ -272,9 +272,9 @@ async fn http_health_authorize_and_422_endpoints() {
     let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(json["status"], "ok");
     assert_eq!(json["engine"], "cedar");
-    assert_eq!(json["policies_count"], 9);
-    // 12 domain entities (8 User + 2 Syllabus + 2 Course) + 6 Action entities from schema
-    assert_eq!(json["entities_count"], 18);
+    assert_eq!(json["policies_count"], 5);
+    // 10 domain entities (6 User + 2 Syllabus + 2 Course) + 2 Action entities from schema
+    assert_eq!(json["entities_count"], 12);
 
     // POST /v1/authorize (CT01 -> allow)
     let auth_resp = app

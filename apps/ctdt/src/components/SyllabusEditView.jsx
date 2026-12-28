@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Button, Input, InputNumber, Table, message } from 'antd';
-import { Plus, Save, Send, Trash2 } from 'lucide-react';
+import { Plus, Save, Trash2 } from 'lucide-react';
 import { apiRequest } from '../api/client';
 import FlatBadge from './FlatBadge';
 import { THEME, getErrorDetail } from '../theme';
@@ -55,7 +55,7 @@ export default function SyllabusEditView({
     })),
   });
 
-  const handleSave = async (submitAfter) => {
+  const handleSave = async () => {
     if (assessments.length > 0 && Math.abs(totalWeight - 100) > 1e-6) {
       message.warning(`Assessment weights must sum to 100% (currently ${totalWeight}%).`);
       return;
@@ -69,16 +69,7 @@ export default function SyllabusEditView({
         engine: activeEngine,
         onUnauthorized,
       });
-      if (submitAfter) {
-        await apiRequest(`/api/syllabi/${encodeURIComponent(syllabus.id)}/submit`, {
-          method: 'POST',
-          engine: activeEngine,
-          onUnauthorized,
-        });
-        message.success('Syllabus saved and submitted for approval.');
-      } else {
-        message.success('Draft saved.');
-      }
+      message.success('Syllabus saved.');
       if (onSaved) await onSaved(syllabus.id);
     } catch (err) {
       if (err.status !== 401) {
@@ -455,24 +446,14 @@ export default function SyllabusEditView({
           Cancel
         </Button>
         <Button
+          type="primary"
           icon={<Save size={15} />}
           loading={saving}
-          onClick={() => handleSave(false)}
-          style={{ backgroundColor: THEME.softBtnBg, color: THEME.primaryDark, border: 'none', fontWeight: 600 }}
+          onClick={handleSave}
+          style={{ backgroundColor: THEME.primaryDark, border: 'none', fontWeight: 600 }}
         >
-          Save Draft
+          Save Changes
         </Button>
-        {syllabus.can_submit && (
-          <Button
-            type="primary"
-            icon={<Send size={15} />}
-            loading={saving}
-            onClick={() => handleSave(true)}
-            style={{ backgroundColor: THEME.primaryDark, border: 'none', fontWeight: 600 }}
-          >
-            Save &amp; Submit
-          </Button>
-        )}
       </div>
     </div>
   );

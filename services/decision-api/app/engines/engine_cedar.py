@@ -70,10 +70,7 @@ class EngineCedar:
                 entities.append(
                     {
                         "uid": {"type": "Syllabus", "id": resource_id},
-                        "attrs": {
-                            "khoa": res.get("khoa", ""),
-                            "status": res.get("status", "draft"),
-                        },
+                        "attrs": {"khoa": res.get("khoa", "")},
                         "parents": [],
                     }
                 )

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Button, Tooltip } from 'antd';
 import { ArrowRight, GraduationCap } from 'lucide-react';
-import { STATUS_CONFIG, THEME, formatDateTime } from '../theme';
+import { THEME, formatDateTime } from '../theme';
 
 export default function DashboardView({
   syllabi,
@@ -10,15 +10,15 @@ export default function DashboardView({
   onNavigate,
   onOpenDetail,
 }) {
-  const stats = useMemo(
-    () => ({
+  const stats = useMemo(() => {
+    const depts = new Set(syllabi.map((s) => s.khoa).filter(Boolean));
+    return {
       total: syllabi.length,
-      draft: syllabi.filter((s) => s.status === 'draft').length,
-      pending: syllabi.filter((s) => s.status === 'pending').length,
-      approved: syllabi.filter((s) => s.status === 'approved').length,
-    }),
-    [syllabi]
-  );
+      editable: syllabi.filter((s) => s.can_edit).length,
+      departments: depts.size,
+      totalCredits: syllabi.reduce((sum, s) => sum + Number(s.credits || 0), 0),
+    };
+  }, [syllabi]);
 
   const facultyChartData = useMemo(() => {
     const depts = Array.from(new Set(syllabi.map((s) => s.khoa).filter(Boolean))).sort();
@@ -27,73 +27,36 @@ export default function DashboardView({
       const list = syllabi.filter((s) => s.khoa === dept);
       return {
         faculty: `Dept. ${dept}`,
-        draft: list.filter((s) => s.status === 'draft').length,
-        pending: list.filter((s) => s.status === 'pending').length,
-        approved: list.filter((s) => s.status === 'approved').length,
+        visible: list.length,
+        editable: list.filter((s) => s.can_edit).length,
       };
     });
   }, [syllabi]);
 
-  const recentEvents = useMemo(() => {
-    const events = [];
-    syllabi.forEach((s) => {
-      if (s.approved_at) {
-        events.push({
-          key: `${s.id}-approved-${s.approved_at}`,
-          syllabusId: s.id,
-          user: s.approved_by || 'Department Head',
-          action: `approved ${s.id} (v${s.version})`,
-          time: s.approved_at,
-          type: 'approved',
-        });
-      }
-      if (s.submitted_at) {
-        events.push({
-          key: `${s.id}-submitted-${s.submitted_at}`,
-          syllabusId: s.id,
-          user: s.submitted_by || 'Lecturer',
-          action: `submitted ${s.id} for approval`,
-          time: s.submitted_at,
-          type: 'pending',
-        });
-      }
-      if (s.rejected_at) {
-        events.push({
-          key: `${s.id}-rejected-${s.rejected_at}`,
-          syllabusId: s.id,
-          user: s.rejected_by || 'Department Head',
-          action: `returned ${s.id} to draft`,
-          time: s.rejected_at,
-          type: 'draft',
-        });
-      }
-      if (s.updated_at) {
-        events.push({
-          key: `${s.id}-updated-${s.updated_at}`,
+  const recentEvents = useMemo(
+    () =>
+      syllabi
+        .filter((s) => s.updated_at)
+        .map((s) => ({
+          key: `${s.id}-${s.updated_at}`,
           syllabusId: s.id,
           user: s.updated_by || 'System',
           action: `updated ${s.id} (${s.ten})`,
           time: s.updated_at,
-          type: s.status || 'draft',
-        });
-      }
-    });
-    return events
-      .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
-      .slice(0, 6);
-  }, [syllabi]);
+        }))
+        .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
+        .slice(0, 6),
+    [syllabi]
+  );
 
   const kpis = [
-    { label: 'Visible Syllabi', value: stats.total, bg: THEME.primaryDark, color: THEME.surface, target: 'list' },
-    { label: 'Draft', value: stats.draft, bg: THEME.mintBg, color: THEME.primaryDark, target: 'list' },
-    { label: 'Pending Approval', value: stats.pending, bg: THEME.peach, color: THEME.peachText, target: 'pending' },
-    { label: 'Approved', value: stats.approved, bg: THEME.primaryLight, color: THEME.approvedText, target: 'list' },
+    { label: 'Visible Syllabi', value: stats.total, bg: THEME.primaryDark, color: THEME.surface },
+    { label: 'Editable Syllabi', value: stats.editable, bg: THEME.mintBg, color: THEME.primaryDark },
+    { label: 'Departments', value: stats.departments, bg: THEME.peach, color: THEME.peachText },
+    { label: 'Total Credits', value: stats.totalCredits, bg: THEME.primaryLight, color: THEME.approvedText },
   ];
 
-  const maxVal = Math.max(
-    1,
-    ...facultyChartData.flatMap((g) => [g.approved, g.draft, g.pending])
-  );
+  const maxVal = Math.max(1, ...facultyChartData.flatMap((g) => [g.visible, g.editable]));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
@@ -101,7 +64,7 @@ export default function DashboardView({
         {kpis.map((k) => (
           <div
             key={k.label}
-            onClick={() => onNavigate(k.target)}
+            onClick={() => onNavigate('list')}
             style={{
               backgroundColor: k.bg,
               color: k.color,
@@ -136,13 +99,12 @@ export default function DashboardView({
           }}
         >
           <div style={{ fontSize: 16, fontWeight: 600, color: THEME.textMain, marginBottom: 16 }}>
-            Visible Syllabi by Department &amp; Status (Engine: {activeEngine.toUpperCase()})
+            Accessible Syllabi by Department (Engine: {activeEngine.toUpperCase()})
           </div>
           <div style={{ display: 'flex', gap: 20, marginBottom: 24, flexWrap: 'wrap' }}>
             {[
-              { label: 'Approved', color: STATUS_CONFIG.approved.barColor },
-              { label: 'Draft', color: STATUS_CONFIG.draft.barColor },
-              { label: 'Pending Approval', color: STATUS_CONFIG.pending.barColor },
+              { label: 'Visible', color: THEME.primaryDark },
+              { label: 'Editable', color: THEME.primaryMid },
             ].map((cfg) => (
               <div
                 key={cfg.label}
@@ -177,18 +139,21 @@ export default function DashboardView({
                 key={group.faculty}
                 style={{ display: 'flex', alignItems: 'flex-end', gap: 18, height: 190 }}
               >
-                {['approved', 'draft', 'pending'].map((st) => {
-                  const val = group[st];
+                {[
+                  { key: 'visible', label: 'Visible', color: THEME.primaryDark },
+                  { key: 'editable', label: 'Editable', color: THEME.primaryMid },
+                ].map((bar) => {
+                  const val = group[bar.key];
                   const h = Math.max(val > 0 ? 22 : 4, Math.round((val / maxVal) * 155));
                   return (
-                    <Tooltip key={st} title={`${group.faculty} — ${STATUS_CONFIG[st].label}: ${val}`}>
+                    <Tooltip key={bar.key} title={`${group.faculty} — ${bar.label}: ${val}`}>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                         <span style={{ fontSize: 13.5, fontWeight: 700, color: THEME.textMain }}>{val}</span>
                         <div
                           style={{
                             width: 34,
                             height: h,
-                            backgroundColor: STATUS_CONFIG[st].barColor,
+                            backgroundColor: bar.color,
                             borderRadius: '6px 6px 0 0',
                             transition: 'height 0.25s ease',
                           }}
@@ -224,7 +189,7 @@ export default function DashboardView({
         >
           <div>
             <div style={{ fontSize: 16, fontWeight: 600, color: THEME.textMain, marginBottom: 18 }}>
-              Recent Syllabus Activity
+              Recent Syllabus Updates
             </div>
             {recentEvents.length === 0 ? (
               <div style={{ fontSize: 14, color: THEME.textMuted }}>
@@ -234,7 +199,6 @@ export default function DashboardView({
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {recentEvents.map((act, idx, arr) => {
                   const isLast = idx === arr.length - 1;
-                  const dotColor = STATUS_CONFIG[act.type]?.barColor || THEME.primaryDark;
                   return (
                     <div
                       key={act.key}
@@ -263,7 +227,7 @@ export default function DashboardView({
                           width: 12,
                           height: 12,
                           borderRadius: '50%',
-                          border: `2.5px solid ${dotColor}`,
+                          border: `2.5px solid ${THEME.primaryDark}`,
                           backgroundColor: THEME.surface,
                           marginTop: 5,
                           flexShrink: 0,

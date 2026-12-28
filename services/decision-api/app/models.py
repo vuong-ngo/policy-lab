@@ -78,29 +78,3 @@ class EnrollmentUpdateRequest(BaseModel):
     course_id: str
     username: str
     status: Literal["active", "cancelled"]
-
-
-class SyllabusRejectRequest(BaseModel):
-    reason: str = Field(..., min_length=1, description="Mandatory rejection reason")
-
-    @model_validator(mode="after")
-    def validate_non_empty_reason(self) -> "SyllabusRejectRequest":
-        self.reason = self.reason.strip()
-        if not self.reason:
-            raise ValueError("Rejection reason must not be blank.")
-        return self
-
-
-class SyllabusReviseRequest(BaseModel):
-    doc_no: str = Field(..., min_length=1, max_length=128, description="Official document number")
-    reason: str = Field(..., min_length=1, description="Mandatory revision reason")
-    semester: str = Field(..., min_length=1, max_length=64, description="Effective semester")
-
-    @model_validator(mode="after")
-    def validate_non_empty_fields(self) -> "SyllabusReviseRequest":
-        self.doc_no = self.doc_no.strip()
-        self.reason = self.reason.strip()
-        self.semester = self.semester.strip()
-        if not self.doc_no or not self.reason or not self.semester:
-            raise ValueError("doc_no, reason, and semester must not be blank.")
-        return self
