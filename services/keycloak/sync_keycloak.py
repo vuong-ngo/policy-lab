@@ -95,6 +95,9 @@ def _ensure_resource(
     for r in resp.json():
         if r.get("name") == resource_name:
             rid = r["_id"]
+            existing_scopes = {s.get("name") for s in r.get("scopes", [])}
+            if existing_scopes == {"view", "edit"}:
+                return rid
             upd = client.put(
                 f"{authz_base}/resource/{rid}",
                 headers=headers,
@@ -228,7 +231,7 @@ def sync_db_to_keycloak() -> Dict[str, Any]:
         "SELECT course_id, username FROM enrollment WHERE status = 'active'"
     )
 
-    with httpx.Client(timeout=15.0) as client:
+    with httpx.Client(timeout=60.0) as client:
         admin_token = _get_admin_token(client, base_url, admin_user, admin_pass)
         headers = {"Authorization": f"Bearer {admin_token}"}
         api_base = f"{base_url}/admin/realms/{realm}"
