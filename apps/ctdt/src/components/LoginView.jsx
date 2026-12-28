@@ -109,6 +109,7 @@ export default function LoginView({ authError }) {
               size="small"
               bordered
               pagination={false}
+              scroll={{ x: 'max-content' }}
               rowKey="username"
               dataSource={LAB_ACCOUNTS}
               columns={columns}

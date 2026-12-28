@@ -96,8 +96,8 @@ export default function DashboardView({
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
+      <div className="ctdt-kpi-grid">
         {kpis.map((k) => (
           <div
             key={k.label}
@@ -124,7 +124,7 @@ export default function DashboardView({
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: 20 }}>
+      <div className="ctdt-dashboard-split">
         <div
           style={{
             border: `1px solid ${THEME.border}`,
@@ -132,6 +132,7 @@ export default function DashboardView({
             padding: 24,
             backgroundColor: THEME.surface,
             boxShadow: THEME.cardShadow,
+            minWidth: 0,
           }}
         >
           <div style={{ fontSize: 16, fontWeight: 600, color: THEME.textMain, marginBottom: 16 }}>

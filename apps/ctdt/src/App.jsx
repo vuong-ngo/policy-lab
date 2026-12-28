@@ -10,6 +10,8 @@ import {
   LayoutGrid,
   Lock,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { getAppConfig, initKeycloak, keycloak } from './auth/keycloak';
 import { apiRequest } from './api/client';
@@ -31,6 +33,9 @@ export default function App() {
   const [selectedSyllabusId, setSelectedSyllabusId] = useState(null);
   const [editingSyllabus, setEditingSyllabus] = useState(null);
   const [engine, setEngine] = useState('opa');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth <= 1024
+  );
 
   const [loading, setLoading] = useState(false);
   const [apiErrors, setApiErrors] = useState([]);
@@ -120,6 +125,13 @@ export default function App() {
         );
         setAuthReady(true);
       });
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1024px)');
+    const sync = (e) => setSidebarCollapsed(e.matches);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
   }, []);
 
   useEffect(() => {
@@ -215,22 +227,38 @@ export default function App() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: THEME.bgApp }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', backgroundColor: THEME.bgApp }}>
       <header
+        className="ctdt-topbar"
         style={{
-          height: 58,
           backgroundColor: THEME.surface,
           borderBottom: `1px solid ${THEME.border}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 24px',
           position: 'sticky',
           top: 0,
           zIndex: 40,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          <button
+            type="button"
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => setSidebarCollapsed((prev) => !prev)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 34,
+              height: 34,
+              borderRadius: 8,
+              border: `1px solid ${THEME.border}`,
+              backgroundColor: THEME.surface,
+              color: THEME.primaryDark,
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+          </button>
           <div
             style={{
               width: 34,
@@ -241,92 +269,101 @@ export default function App() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
             }}
           >
             <BookOpen size={18} />
           </div>
-            <span style={{ fontSize: 16, fontWeight: 700, color: THEME.primaryDark }}>
-              Syllabus Management (CTDT)
+          <span style={{ fontSize: 16, fontWeight: 700, color: THEME.primaryDark }}>
+            Syllabus Management (CTDT)
+          </span>
+        </div>
+
+        {labMode && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 13.5, color: THEME.textSub, fontWeight: 500 }}>
+              Authorization Engine:
             </span>
+            <Select
+              value={engine}
+              onChange={handleEngineChange}
+              style={{ width: 220, maxWidth: '100%' }}
+              options={AUTH_ENGINES}
+            />
           </div>
+        )}
+      </header>
 
-          {labMode && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontSize: 13.5, color: THEME.textSub, fontWeight: 500 }}>
-                Authorization Engine:
-              </span>
-              <Select
-                value={engine}
-                onChange={handleEngineChange}
-                style={{ width: 225 }}
-                options={AUTH_ENGINES}
-              />
-            </div>
-          )}
-        </header>
-
-        <div style={{ display: 'flex', flex: 1 }}>
-          <aside
-            style={{
-              width: 248,
-              backgroundColor: THEME.primaryDark,
-              color: THEME.surface,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              padding: '24px 0 20px',
-              flexShrink: 0,
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  textAlign: 'center',
-                  padding: '0 16px 24px',
-                  borderBottom: `1px solid ${THEME.sidebarDivider}`,
-                }}
-              >
+      <div style={{ display: 'flex', flex: 1, minWidth: 0, width: '100%' }}>
+        <aside
+          style={{
+            width: sidebarCollapsed ? 72 : 248,
+            backgroundColor: THEME.primaryDark,
+            color: THEME.surface,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            padding: sidebarCollapsed ? '18px 0 16px' : '24px 0 20px',
+            flexShrink: 0,
+            transition: 'width 0.2s ease',
+          }}
+        >
+          <div>
+            <div
+              style={{
+                textAlign: 'center',
+                padding: sidebarCollapsed ? '0 8px 18px' : '0 16px 24px',
+                borderBottom: `1px solid ${THEME.sidebarDivider}`,
+              }}
+            >
+              <Tooltip title={sidebarCollapsed ? `${displayName} (${getRoleLabel(profile?.role)})` : ''} placement="right">
                 <div
                   style={{
-                    width: 60,
-                    height: 60,
+                    width: sidebarCollapsed ? 42 : 60,
+                    height: sidebarCollapsed ? 42 : 60,
                     borderRadius: '50%',
                     backgroundColor: THEME.peach,
                     color: THEME.peachText,
-                    fontSize: 24,
+                    fontSize: sidebarCollapsed ? 18 : 24,
                     fontWeight: 700,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    margin: '0 auto 12px',
+                    margin: sidebarCollapsed ? '0 auto' : '0 auto 12px',
                   }}
                 >
                   {avatarLetter}
                 </div>
-                <div style={{ fontSize: 15, fontWeight: 600, color: THEME.surface, lineHeight: 1.3 }}>
-                  {displayName}
-                </div>
-                <div style={{ fontSize: 12.5, color: THEME.mintBg, marginTop: 4 }}>
-                  {profile?.username || keycloak.tokenParsed?.preferred_username}
-                </div>
-              </div>
+              </Tooltip>
+              {!sidebarCollapsed && (
+                <>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: THEME.surface, lineHeight: 1.3 }}>
+                    {displayName}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: THEME.mintBg, marginTop: 4 }}>
+                    {profile?.username || keycloak.tokenParsed?.preferred_username}
+                  </div>
+                </>
+              )}
+            </div>
 
-              <nav style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {menuItems.map((item) => {
-                  const Icon = item.icon;
-                  if (item.href) {
-                    return (
+            <nav style={{ padding: sidebarCollapsed ? '16px 8px' : '16px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {menuItems.map((item) => {
+                const Icon = item.icon;
+                if (item.href) {
+                  return (
+                    <Tooltip key={item.key} title={sidebarCollapsed ? item.label : ''} placement="right">
                       <a
-                        key={item.key}
                         href={item.href}
                         target="_blank"
                         rel="noreferrer"
                         style={{
                           display: 'flex',
                           alignItems: 'center',
+                          justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
                           gap: 10,
                           width: '100%',
-                          padding: '10px 14px',
+                          padding: sidebarCollapsed ? '10px 0' : '10px 14px',
                           borderRadius: 8,
                           backgroundColor: THEME.sidebarLmsBg,
                           color: THEME.mintBg,
@@ -338,23 +375,24 @@ export default function App() {
                         }}
                       >
                         <Icon size={18} />
-                        {item.label}
+                        {!sidebarCollapsed && item.label}
                       </a>
-                    );
-                  }
-                  const active =
-                    activePage === item.key ||
-                    (item.key === 'list' && (activePage === 'detail' || activePage === 'edit'));
-                  return (
+                    </Tooltip>
+                  );
+                }
+                const active =
+                  activePage === item.key ||
+                  (item.key === 'list' && (activePage === 'detail' || activePage === 'edit'));
+                return (
+                  <Tooltip key={item.key} title={sidebarCollapsed ? item.label : ''} placement="right">
                     <button
-                      key={item.key}
                       onClick={() => setActivePage(item.key)}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'space-between',
+                        justifyContent: sidebarCollapsed ? 'center' : 'space-between',
                         width: '100%',
-                        padding: '10px 14px',
+                        padding: sidebarCollapsed ? '10px 0' : '10px 14px',
                         borderRadius: 8,
                         border: 'none',
                         cursor: 'pointer',
@@ -367,9 +405,9 @@ export default function App() {
                     >
                       <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <Icon size={18} />
-                        {item.label}
+                        {!sidebarCollapsed && item.label}
                       </span>
-                      {item.badge > 0 && (
+                      {!sidebarCollapsed && item.badge > 0 && (
                         <span
                           style={{
                             backgroundColor: THEME.peach,
@@ -384,35 +422,55 @@ export default function App() {
                         </span>
                       )}
                     </button>
-                  );
-                })}
-              </nav>
-            </div>
+                  </Tooltip>
+                );
+              })}
+            </nav>
+          </div>
 
-            <div style={{ padding: '16px 20px 0', borderTop: `1px solid ${THEME.sidebarDivider}` }}>
-              <div style={{ fontSize: 12, color: THEME.sidebarMuted, marginBottom: 12 }}>
-                Account Scope
-              </div>
-              <div style={{ marginBottom: 14 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: THEME.sidebarSub }}>
-                  <Building2 size={14} />
-                  <span>Department</span>
+          <div
+            style={{
+              padding: sidebarCollapsed ? '16px 8px 0' : '16px 20px 0',
+              borderTop: `1px solid ${THEME.sidebarDivider}`,
+            }}
+          >
+            {!sidebarCollapsed && (
+              <>
+                <div style={{ fontSize: 12, color: THEME.sidebarMuted, marginBottom: 12 }}>
+                  Account Scope
                 </div>
-                <div style={{ fontSize: 15, fontWeight: 600, color: THEME.surface, paddingLeft: 20, marginTop: 2 }}>
-                  {profile?.khoa ? `Dept. ${profile.khoa}` : '—'}
+                <div style={{ marginBottom: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: THEME.sidebarSub }}>
+                    <Building2 size={14} />
+                    <span>Department</span>
+                  </div>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: THEME.surface, paddingLeft: 20, marginTop: 2 }}>
+                    {profile?.khoa ? `Dept. ${profile.khoa}` : '—'}
+                  </div>
                 </div>
-              </div>
-              <div style={{ marginBottom: 18 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: THEME.sidebarSub }}>
-                  <Lock size={14} />
-                  <span>Role</span>
+                <div style={{ marginBottom: 18 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: THEME.sidebarSub }}>
+                    <Lock size={14} />
+                    <span>Role</span>
+                  </div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: THEME.surface, paddingLeft: 20, marginTop: 2 }}>
+                    {getRoleLabel(profile?.role)}
+                  </div>
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: THEME.surface, paddingLeft: 20, marginTop: 2 }}>
-                  {getRoleLabel(profile?.role)}
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              </>
+            )}
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: sidebarCollapsed ? 'column' : 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
+              <Tooltip title={sidebarCollapsed ? 'Sign out' : ''} placement="right">
                 <button
+                  aria-label="Sign out"
                   onClick={() => {
                     Modal.confirm({
                       title: 'Sign out?',
@@ -426,71 +484,73 @@ export default function App() {
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
+                    justifyContent: 'center',
                     gap: 6,
                     backgroundColor: THEME.peach,
                     color: THEME.peachText,
                     border: 'none',
                     borderRadius: 20,
-                    padding: '6px 14px',
+                    padding: sidebarCollapsed ? '8px' : '6px 14px',
                     fontSize: 13,
                     fontWeight: 600,
                     cursor: 'pointer',
                   }}
                 >
                   <LogOut size={15} />
-                  Sign out
+                  {!sidebarCollapsed && 'Sign out'}
                 </button>
-                <Tooltip title="Workflow Help">
-                  <button
-                    aria-label="Workflow Help"
-                    onClick={() => {
-                      Modal.info({
-                        title: 'Syllabus Workflow Guide',
-                        okText: 'Close',
-                        okButtonProps: { style: { backgroundColor: THEME.primaryDark, border: 'none' } },
-                        content: (
-                          <div style={{ fontSize: 13.5, lineHeight: 1.6, marginTop: 8 }}>
-                            <p style={{ marginTop: 0 }}>
-                              <strong>Draft:</strong> Lecturers in the primary department can edit and submit for approval.
-                            </p>
-                            <p>
-                              <strong>Pending Approval:</strong> Department Heads in the same department can approve or reject (with a reason).
-                            </p>
-                            <p style={{ marginBottom: 0 }}>
-                              <strong>Approved:</strong> Department Heads can open a new revision (archives the current version and returns to Draft).
-                            </p>
-                          </div>
-                        ),
-                      });
-                    }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: 32,
-                      height: 32,
-                      backgroundColor: THEME.mintBg,
-                      color: THEME.primaryDark,
-                      border: 'none',
-                      borderRadius: '50%',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <HelpCircle size={16} />
-                  </button>
-                </Tooltip>
-              </div>
+              </Tooltip>
+              <Tooltip title="Workflow Help" placement="right">
+                <button
+                  aria-label="Workflow Help"
+                  onClick={() => {
+                    Modal.info({
+                      title: 'Syllabus Workflow Guide',
+                      okText: 'Close',
+                      okButtonProps: { style: { backgroundColor: THEME.primaryDark, border: 'none' } },
+                      content: (
+                        <div style={{ fontSize: 13.5, lineHeight: 1.6, marginTop: 8 }}>
+                          <p style={{ marginTop: 0 }}>
+                            <strong>Draft:</strong> Lecturers in the primary department can edit and submit for approval.
+                          </p>
+                          <p>
+                            <strong>Pending Approval:</strong> Department Heads in the same department can approve or reject (with a reason).
+                          </p>
+                          <p style={{ marginBottom: 0 }}>
+                            <strong>Approved:</strong> Department Heads can open a new revision (archives the current version and returns to Draft).
+                          </p>
+                        </div>
+                      ),
+                    });
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 32,
+                    height: 32,
+                    backgroundColor: THEME.mintBg,
+                    color: THEME.primaryDark,
+                    border: 'none',
+                    borderRadius: '50%',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  <HelpCircle size={16} />
+                </button>
+              </Tooltip>
             </div>
-          </aside>
+          </div>
+        </aside>
 
-          <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <div style={{ backgroundColor: THEME.primaryDark, padding: '14px 28px 20px', color: THEME.surface }}>
-              <div style={{ fontSize: 12.5, color: THEME.mintBg }}>{pageMeta[activePage]?.crumb}</div>
-              <div style={{ fontSize: 22, fontWeight: 700, marginTop: 2 }}>{pageMeta[activePage]?.title}</div>
-            </div>
+        <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <div className="ctdt-banner-pad" style={{ backgroundColor: THEME.primaryDark, color: THEME.surface }}>
+            <div style={{ fontSize: 12.5, color: THEME.mintBg }}>{pageMeta[activePage]?.crumb}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, marginTop: 2 }}>{pageMeta[activePage]?.title}</div>
+          </div>
 
-            <div style={{ flex: 1, padding: '24px 28px' }}>
+          <div className="ctdt-content-pad">
               {apiErrors.length > 0 && (
                 <Alert
                   type="error"

@@ -85,10 +85,13 @@ export default function SyllabusListView({
       title: 'Syllabus Title',
       dataIndex: 'ten',
       key: 'ten',
+      width: 240,
       render: (text, record) => (
         <a
           onClick={() => onOpenDetail(record.id)}
           style={{
+            display: 'inline-block',
+            minWidth: 200,
             fontWeight: 500,
             color: record._restricted ? THEME.textSub : THEME.textMain,
           }}
@@ -177,6 +180,7 @@ export default function SyllabusListView({
         borderRadius: 10,
         padding: 24,
         border: `1px solid ${THEME.border}`,
+        minWidth: 0,
       }}
     >
       <div
@@ -189,19 +193,19 @@ export default function SyllabusListView({
           marginBottom: 20,
         }}
       >
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', width: '100%' }}>
           <Input
             prefix={<Search size={16} color={THEME.textMuted} />}
             placeholder="Search by syllabus code or title..."
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            style={{ width: 280 }}
+            style={{ width: 280, maxWidth: '100%' }}
             allowClear
           />
           <Select
             value={filterStatus}
             onChange={setFilterStatus}
-            style={{ width: 175 }}
+            style={{ width: 175, maxWidth: '100%' }}
             options={[
               { value: 'all', label: 'All statuses' },
               { value: 'draft', label: 'Draft' },
@@ -212,7 +216,7 @@ export default function SyllabusListView({
           <Select
             value={filterSemester}
             onChange={setFilterSemester}
-            style={{ width: 175 }}
+            style={{ width: 175, maxWidth: '100%' }}
             options={semesterOptions}
           />
         </div>
@@ -223,6 +227,7 @@ export default function SyllabusListView({
         columns={columns}
         rowKey="id"
         bordered
+        scroll={{ x: 'max-content' }}
         pagination={{ pageSize: 8 }}
         locale={{ emptyText: <Empty description="No matching syllabi found" /> }}
       />

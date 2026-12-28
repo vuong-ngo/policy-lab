@@ -371,6 +371,7 @@ export default function SyllabusDetailView({
           border: `1px solid ${THEME.border}`,
           display: 'flex',
           alignItems: 'center',
+          flexWrap: 'wrap',
           gap: 12,
         }}
       >
@@ -439,10 +440,8 @@ export default function SyllabusDetailView({
               children: (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 8 }}>
                   <div
+                    className="ctdt-meta-grid-3"
                     style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                      gap: 16,
                       padding: 14,
                       borderRadius: 8,
                       backgroundColor: THEME.mintSoft,
@@ -489,12 +488,13 @@ export default function SyllabusDetailView({
                     <Table
                       bordered
                       pagination={false}
+                      scroll={{ x: 'max-content' }}
                       rowKey={(rec, idx) => `${rec.code}-${idx}`}
                       dataSource={syllabus.clos || []}
                       locale={{ emptyText: <Empty description="No CLOs defined" /> }}
                       columns={[
                         { title: 'Code', dataIndex: 'code', width: 110, render: (t) => <b>{t}</b> },
-                        { title: 'Description', dataIndex: 'description' },
+                        { title: 'Description', dataIndex: 'description', render: (t) => <div style={{ minWidth: 220 }}>{t}</div> },
                       ]}
                     />
                   </div>
@@ -506,13 +506,14 @@ export default function SyllabusDetailView({
                     <Table
                       bordered
                       pagination={false}
+                      scroll={{ x: 'max-content' }}
                       rowKey={(rec, idx) => `${rec.week}-${idx}`}
                       dataSource={syllabus.weekly_plan || []}
                       locale={{ emptyText: <Empty description="No weekly plan defined" /> }}
                       columns={[
                         { title: 'Week', dataIndex: 'week', width: 90, align: 'center', render: (w) => <b>Week {w}</b> },
-                        { title: 'Topic', dataIndex: 'topic' },
-                        { title: 'Activities', dataIndex: 'activities', width: 280 },
+                        { title: 'Topic', dataIndex: 'topic', render: (t) => <div style={{ minWidth: 200 }}>{t}</div> },
+                        { title: 'Activities', dataIndex: 'activities', width: 260 },
                       ]}
                     />
                   </div>
@@ -533,23 +534,22 @@ export default function SyllabusDetailView({
                     <Table
                       bordered
                       pagination={false}
+                      scroll={{ x: 'max-content' }}
                       rowKey={(rec, idx) => `${rec.name}-${idx}`}
                       dataSource={syllabus.assessments || []}
                       locale={{ emptyText: <Empty description="No assessments defined" /> }}
                       columns={[
-                        { title: 'Component', dataIndex: 'name', render: (t) => <b>{t}</b> },
+                        { title: 'Component', dataIndex: 'name', render: (t) => <b style={{ display: 'inline-block', minWidth: 160 }}>{t}</b> },
                         { title: 'Weight (%)', dataIndex: 'weight', width: 120, align: 'center', render: (w) => `${w}%` },
-                        { title: 'Description', dataIndex: 'description' },
+                        { title: 'Description', dataIndex: 'description', render: (t) => <div style={{ minWidth: 200 }}>{t}</div> },
                       ]}
                     />
                   </div>
 
                   {(syllabus.submitted_at || syllabus.approved_at || syllabus.revision_doc_no) && (
                     <div
+                      className="ctdt-meta-grid-3"
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                        gap: 14,
                         padding: 14,
                         borderRadius: 8,
                         border: `1px solid ${THEME.border}`,
@@ -624,6 +624,7 @@ export default function SyllabusDetailView({
       <Modal
         title="Reject Syllabus"
         open={rejectOpen}
+        width="min(520px, calc(100vw - 32px))"
         onOk={handleConfirmReject}
         confirmLoading={submitting}
         onCancel={() => {
@@ -648,6 +649,7 @@ export default function SyllabusDetailView({
       <Modal
         title="Open Revision"
         open={reviseOpen}
+        width="min(520px, calc(100vw - 32px))"
         onOk={handleConfirmRevise}
         confirmLoading={submitting}
         onCancel={() => setReviseOpen(false)}

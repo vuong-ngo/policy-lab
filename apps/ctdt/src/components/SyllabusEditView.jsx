@@ -102,7 +102,7 @@ export default function SyllabusEditView({
         <div style={{ fontSize: 16, fontWeight: 700, color: THEME.textMain, marginBottom: 16 }}>
           1. General Information &amp; Objectives
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 1fr 1fr', gap: 16, marginBottom: 16 }}>
+        <div className="ctdt-form-grid-4" style={{ marginBottom: 16 }}>
           <div>
             <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Code</div>
             <Input value={syllabus.id} disabled />
@@ -169,6 +169,7 @@ export default function SyllabusEditView({
         <Table
           bordered
           pagination={false}
+          scroll={{ x: 'max-content' }}
           rowKey="_key"
           dataSource={clos}
           columns={[
@@ -179,6 +180,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 90 }}
                   onChange={(e) =>
                     setClos(clos.map((c) => (c._key === rec._key ? { ...c, code: e.target.value } : c)))
                   }
@@ -191,6 +193,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 240 }}
                   onChange={(e) =>
                     setClos(
                       clos.map((c) => (c._key === rec._key ? { ...c, description: e.target.value } : c))
@@ -244,6 +247,7 @@ export default function SyllabusEditView({
         <Table
           bordered
           pagination={false}
+          scroll={{ x: 'max-content' }}
           rowKey="_key"
           dataSource={weeklyPlan}
           columns={[
@@ -254,7 +258,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <InputNumber
                   min={1}
-                  style={{ width: '100%' }}
+                  style={{ width: '100%', minWidth: 70 }}
                   value={val}
                   onChange={(v) =>
                     setWeeklyPlan(
@@ -270,6 +274,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 200 }}
                   onChange={(e) =>
                     setWeeklyPlan(
                       weeklyPlan.map((w) => (w._key === rec._key ? { ...w, topic: e.target.value } : w))
@@ -284,6 +289,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 200 }}
                   onChange={(e) =>
                     setWeeklyPlan(
                       weeklyPlan.map((w) =>
@@ -356,6 +362,7 @@ export default function SyllabusEditView({
         <Table
           bordered
           pagination={false}
+          scroll={{ x: 'max-content' }}
           rowKey="_key"
           dataSource={assessments}
           columns={[
@@ -365,6 +372,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 180 }}
                   onChange={(e) =>
                     setAssessments(
                       assessments.map((a) => (a._key === rec._key ? { ...a, name: e.target.value } : a))
@@ -381,7 +389,7 @@ export default function SyllabusEditView({
                 <InputNumber
                   min={0}
                   max={100}
-                  style={{ width: '100%' }}
+                  style={{ width: '100%', minWidth: 80 }}
                   value={val}
                   onChange={(v) =>
                     setAssessments(
@@ -397,6 +405,7 @@ export default function SyllabusEditView({
               render: (val, rec) => (
                 <Input
                   value={val}
+                  style={{ minWidth: 200 }}
                   onChange={(e) =>
                     setAssessments(
                       assessments.map((a) =>
@@ -433,6 +442,7 @@ export default function SyllabusEditView({
           padding: '14px 24px',
           display: 'flex',
           justifyContent: 'flex-end',
+          flexWrap: 'wrap',
           gap: 12,
           boxShadow: THEME.stickyShadow,
         }}

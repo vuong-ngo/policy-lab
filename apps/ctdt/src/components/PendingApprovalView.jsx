@@ -85,8 +85,12 @@ export default function PendingApprovalView({
     {
       title: 'Syllabus Title',
       dataIndex: 'ten',
+      width: 240,
       render: (text, rec) => (
-        <a onClick={() => onOpenDetail(rec.id)} style={{ fontWeight: 500, color: THEME.textMain }}>
+        <a
+          onClick={() => onOpenDetail(rec.id)}
+          style={{ display: 'inline-block', minWidth: 200, fontWeight: 500, color: THEME.textMain }}
+        >
           {text}
         </a>
       ),
@@ -135,11 +139,13 @@ export default function PendingApprovalView({
         borderRadius: 10,
         padding: 24,
         border: `1px solid ${THEME.border}`,
+        minWidth: 0,
       }}
     >
       <Table
         bordered
         rowKey="id"
+        scroll={{ x: 'max-content' }}
         dataSource={pendingList}
         columns={columns}
         pagination={false}
@@ -149,6 +155,7 @@ export default function PendingApprovalView({
       <Modal
         title={rejectTarget ? `Reject ${rejectTarget.id}` : 'Reject Syllabus'}
         open={Boolean(rejectTarget)}
+        width="min(520px, calc(100vw - 32px))"
         onOk={handleConfirmReject}
         confirmLoading={Boolean(submittingId)}
         onCancel={() => {
