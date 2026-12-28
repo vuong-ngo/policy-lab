@@ -1,5 +1,5 @@
 fastapi>=0.115.0
-uvicorn>=0.32.0
+uvicorn>=0.58.0
 httpx>=0.27.0
 pyyaml>=6.0.2
 cedarpy>=4.0.0
