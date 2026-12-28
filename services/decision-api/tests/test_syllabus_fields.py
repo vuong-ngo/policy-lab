@@ -82,7 +82,8 @@ class _FakeSyllabusDB:
             val = params[param_idx]
             param_idx += 1
             if "::jsonb" in assignment:
-                row[col] = json.loads(val)
+                target_key = "references" if col == "references_list" else col
+                row[target_key] = json.loads(val)
             else:
                 row[col] = val
         return 1
@@ -239,5 +240,58 @@ def test_cross_department_lecturer_edit_returns_403_and_does_not_modify_data():
             assert resp.status_code == 403
             assert fake_db.execute_calls == 0
             assert fake_db.store["DC-TOAN-001"] == before
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_update_and_get_university_template_fields():
+    fake_db = _FakeSyllabusDB()
+    client = _run_with_lecturer(fake_db)
+    payload = {
+        "course_code": "CNTT301",
+        "english_name": "Information Security",
+        "knowledge_block": "Kiến thức chuyên ngành",
+        "course_type": "elective",
+        "degree_level": "Đại học",
+        "major": "Công nghệ thông tin",
+        "hours_theory": 30,
+        "hours_practice": 15,
+        "hours_self_study": 90,
+        "room_equipment": "Phòng máy tính, máy chiếu",
+        "subsequent_course": "Thực hành Bảo mật Hệ thống",
+        "corequisite": "Thực hành An toàn thông tin",
+        "summary": "Mô tả tóm tắt học phần An toàn thông tin.",
+        "clo_plo_matrix": [
+            {"clo": "CLO1", "plo": "PLO1", "level": "I"},
+            {"clo": "CLO2", "plo": "PLO2", "level": "R"},
+        ],
+        "textbooks": ["Giáo trình An toàn thông tin cơ bản (Lab K6, 2026)."],
+        "references": ["OWASP ASVS.", "NIST SP 800-162."],
+        "compiled_by": "Giảng viên CNTT 01",
+        "responsible_lecturer": "Giảng viên CNTT 01",
+        "compiled_date": "2026-09-01",
+        "approved_date": "2026-09-15",
+        "approver_name": "Trưởng khoa CNTT",
+    }
+
+    try:
+        with (
+            patch("app.routers.syllabi.db", fake_db),
+            patch("app.pep.db", fake_db),
+            patch("app.routers.syllabi.decision_core.decide", side_effect=_fake_decide),
+            patch("app.pep.decision_core.decide", side_effect=_fake_decide),
+            patch("app.pep.decision_core.audit_logger.log"),
+        ):
+            put_resp = client.put("/api/syllabi/DC-CNTT-001", json=payload)
+            assert put_resp.status_code == 200
+            put_data = put_resp.json()
+            for key, expected in payload.items():
+                assert put_data[key] == expected
+
+            get_resp = client.get("/api/syllabi/DC-CNTT-001")
+            assert get_resp.status_code == 200
+            get_data = get_resp.json()
+            for key, expected in payload.items():
+                assert get_data[key] == expected
     finally:
         app.dependency_overrides.clear()
