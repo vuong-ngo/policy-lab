@@ -10,8 +10,6 @@ INSERT INTO app_user (username, ho_ten, role, khoa_ma) VALUES
     ('gv_cntt_01', 'Giảng viên CNTT 01', 'giang_vien', 'CNTT'),
     ('gv_toan_01', 'Giảng viên Toán 01', 'giang_vien', 'TOAN'),
     ('gv_kiem_2khoa', 'Giảng viên kiêm nhiệm 2 Khoa', 'giang_vien', 'CNTT'),
-    ('truong_khoa_cntt', 'Trưởng khoa CNTT', 'truong_khoa', 'CNTT'),
-    ('truong_khoa_toan', 'Trưởng khoa Toán - Tin', 'truong_khoa', 'TOAN'),
     ('sv_01', 'Sinh viên 01', 'sinh_vien', 'CNTT'),
     ('sv_02', 'Sinh viên 02', 'sinh_vien', 'CNTT'),
     ('sv_huy', 'Sinh viên Đã Hủy Môn', 'sinh_vien', 'CNTT')

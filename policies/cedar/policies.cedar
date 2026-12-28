@@ -1,50 +1,11 @@
-// Official Cedar policies covering FR-01..FR-05 and syllabus workflow transitions.
-@id("fr01_syllabus_view")
-permit (principal, action == Action::"view", resource is Syllabus)
-when {
-    (principal.role == "giang_vien" || principal.role == "truong_khoa")
-    && principal.khoa == resource.khoa
-};
-
+// Chính sách Cedar chính thức — đã kiểm thử với 15 ca trong cases.yaml (CT06 giữ deny theo khoa chính)
 @id("fr01_syllabus_edit")
 permit (principal, action == Action::"edit", resource is Syllabus)
-when {
-    principal.role == "giang_vien"
-    && principal.khoa == resource.khoa
-    && resource.status == "draft"
-};
+when { principal.role == "giang_vien" && principal.khoa == resource.khoa };
 
-@id("wf_syllabus_submit")
-permit (principal, action == Action::"submit", resource is Syllabus)
-when {
-    principal.role == "giang_vien"
-    && principal.khoa == resource.khoa
-    && resource.status == "draft"
-};
-
-@id("wf_syllabus_approve")
-permit (principal, action == Action::"approve", resource is Syllabus)
-when {
-    principal.role == "truong_khoa"
-    && principal.khoa == resource.khoa
-    && resource.status == "pending"
-};
-
-@id("wf_syllabus_reject")
-permit (principal, action == Action::"reject", resource is Syllabus)
-when {
-    principal.role == "truong_khoa"
-    && principal.khoa == resource.khoa
-    && resource.status == "pending"
-};
-
-@id("wf_syllabus_revise")
-permit (principal, action == Action::"revise", resource is Syllabus)
-when {
-    principal.role == "truong_khoa"
-    && principal.khoa == resource.khoa
-    && resource.status == "approved"
-};
+@id("fr01_syllabus_view")
+permit (principal, action == Action::"view", resource is Syllabus)
+when { principal.role == "giang_vien" && principal.khoa == resource.khoa };
 
 @id("fr03_course_view_enrolled")
 permit (principal, action == Action::"view", resource is Course)

@@ -4,7 +4,7 @@ import rego.v1
 
 default allow := false
 
-# Approach A: OPA receives normalized facts from PostgreSQL via input.facts
+# Hướng A (Mục 4.4): OPA nhận dữ kiện trực tiếp từ PostgreSQL qua input.facts
 user := input.facts.user if {
     input.facts.user != null
 }
@@ -13,42 +13,23 @@ res := input.facts.resource if {
     input.facts.resource != null
 }
 
-# Syllabus view: lecturer or department head in the same primary department (any status)
+# Luật 1: Giảng viên sửa Đề cương nếu cùng Khoa chính
+allow if {
+    input.resource.type == "syllabus"
+    input.action == "edit"
+    user.role == "giang_vien"
+    user.khoa == res.khoa
+}
+
+# Luật 2: Giảng viên xem Đề cương nếu cùng Khoa chính
 allow if {
     input.resource.type == "syllabus"
     input.action == "view"
-    user.role in {"giang_vien", "truong_khoa"}
-    user.khoa == res.khoa
-}
-
-# Syllabus edit/submit: lecturer in the same primary department while draft
-allow if {
-    input.resource.type == "syllabus"
-    input.action in {"edit", "submit"}
     user.role == "giang_vien"
     user.khoa == res.khoa
-    res.status == "draft"
 }
 
-# Syllabus approve/reject: department head in the same department while pending
-allow if {
-    input.resource.type == "syllabus"
-    input.action in {"approve", "reject"}
-    user.role == "truong_khoa"
-    user.khoa == res.khoa
-    res.status == "pending"
-}
-
-# Syllabus revise: department head in the same department while approved
-allow if {
-    input.resource.type == "syllabus"
-    input.action == "revise"
-    user.role == "truong_khoa"
-    user.khoa == res.khoa
-    res.status == "approved"
-}
-
-# Course view: active enrolled student or assigned instructor
+# Luật 3: Sinh viên đang ghi danh (active) hoặc Giảng viên phụ trách được xem Khóa học
 allow if {
     input.resource.type == "course"
     input.action == "view"
@@ -61,7 +42,7 @@ allow if {
     input.subject in res.instructors
 }
 
-# Course edit: assigned instructor only
+# Luật 4: Chỉ Giảng viên phụ trách được sửa nội dung Khóa học
 allow if {
     input.resource.type == "course"
     input.action == "edit"

@@ -19,15 +19,9 @@ struct UserRecord {
     khoa: String,
 }
 
-fn default_syllabus_status() -> String {
-    "draft".to_string()
-}
-
 #[derive(Deserialize)]
 struct SyllabusRecord {
     khoa: String,
-    #[serde(default = "default_syllabus_status")]
-    status: String,
 }
 
 #[derive(Deserialize)]
@@ -105,7 +99,7 @@ pub fn entities_value(source: &str) -> Result<Value, DomainError> {
         entities.push(build_entity(
             "Syllabus",
             id,
-            json!({ "khoa": syllabus.khoa, "status": syllabus.status }),
+            json!({ "khoa": syllabus.khoa }),
         ));
     }
 

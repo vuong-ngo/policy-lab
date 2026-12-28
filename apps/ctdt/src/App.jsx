@@ -1,9 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Modal, Select, Spin, Tooltip, message } from 'antd';
 import {
   BookOpen,
   Building2,
-  Clock,
   FileText,
   GraduationCap,
   HelpCircle,
@@ -21,7 +20,6 @@ import DashboardView from './components/DashboardView';
 import SyllabusListView from './components/SyllabusListView';
 import SyllabusDetailView from './components/SyllabusDetailView';
 import SyllabusEditView from './components/SyllabusEditView';
-import PendingApprovalView from './components/PendingApprovalView';
 
 export default function App() {
   const { labMode } = getAppConfig();
@@ -140,11 +138,6 @@ export default function App() {
     }
   }, [authenticated, engine, loadAllData]);
 
-  const pendingCount = useMemo(
-    () => syllabi.filter((s) => s.status === 'pending').length,
-    [syllabi]
-  );
-
   if (!authReady) {
     return (
       <div
@@ -177,7 +170,6 @@ export default function App() {
   const menuItems = [
     { key: 'dashboard', label: 'Overview', icon: LayoutGrid },
     { key: 'list', label: 'Syllabi', icon: FileText },
-    { key: 'pending', label: 'Pending Approval', icon: Clock, badge: pendingCount },
     { key: 'lms', label: 'Courses (LMS)', icon: GraduationCap, href: moodleUrl },
   ];
 
@@ -192,7 +184,6 @@ export default function App() {
       title: editingSyllabus ? `Edit Syllabus: ${editingSyllabus.id}` : 'Edit Syllabus',
       crumb: 'Home / Syllabi / Edit',
     },
-    pending: { title: 'Pending Approval Queue', crumb: 'Home / Pending Approval' },
   };
 
   const handleEngineChange = async (next) => {
@@ -500,24 +491,21 @@ export default function App() {
                   {!sidebarCollapsed && 'Sign out'}
                 </button>
               </Tooltip>
-              <Tooltip title="Workflow Help" placement="right">
+              <Tooltip title="Access Policy Help" placement="right">
                 <button
-                  aria-label="Workflow Help"
+                  aria-label="Access Policy Help"
                   onClick={() => {
                     Modal.info({
-                      title: 'Syllabus Workflow Guide',
+                      title: 'Syllabus Access Rules (FR-01 / FR-02)',
                       okText: 'Close',
                       okButtonProps: { style: { backgroundColor: THEME.primaryDark, border: 'none' } },
                       content: (
                         <div style={{ fontSize: 13.5, lineHeight: 1.6, marginTop: 8 }}>
                           <p style={{ marginTop: 0 }}>
-                            <strong>Draft:</strong> Lecturers in the primary department can edit and submit for approval.
-                          </p>
-                          <p>
-                            <strong>Pending Approval:</strong> Department Heads in the same department can approve or reject (with a reason).
+                            <strong>View &amp; Edit:</strong> Lecturers can view and edit syllabi belonging to their primary department.
                           </p>
                           <p style={{ marginBottom: 0 }}>
-                            <strong>Approved:</strong> Department Heads can open a new revision (archives the current version and returns to Draft).
+                            <strong>Cross-department &amp; Students:</strong> Requests for another department&apos;s syllabus or by students are denied with HTTP 403 across OPA, Cedar, and Keycloak.
                           </p>
                         </div>
                       ),
@@ -587,6 +575,7 @@ export default function App() {
                       syllabi={syllabi}
                       catalogSyllabi={catalog.syllabi || []}
                       onOpenDetail={openDetail}
+                      onEdit={openEdit}
                     />
                   )}
                   {activePage === 'detail' && (
@@ -596,7 +585,6 @@ export default function App() {
                       onUnauthorized={handleUnauthorized}
                       onBack={() => setActivePage('list')}
                       onEdit={openEdit}
-                      onMutated={() => loadAllData(engine)}
                     />
                   )}
                   {activePage === 'edit' && editingSyllabus && (
@@ -609,15 +597,6 @@ export default function App() {
                         await loadAllData(engine);
                         openDetail(id);
                       }}
-                    />
-                  )}
-                  {activePage === 'pending' && (
-                    <PendingApprovalView
-                      syllabi={syllabi}
-                      activeEngine={engine}
-                      onUnauthorized={handleUnauthorized}
-                      onOpenDetail={openDetail}
-                      onMutated={() => loadAllData(engine)}
                     />
                   )}
                 </>

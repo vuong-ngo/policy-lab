@@ -29,7 +29,7 @@ class ConfigureTests(unittest.TestCase):
         self.assertIn("KEYCLOAK_PUBLIC_URL=http://localhost:8080", (runtime / "moodle.env").read_text())
         self.assertEqual(runtime.stat().st_mode & 0o777, 0o700)
         realm = json.loads((runtime / "k6-lab-realm.json").read_text())
-        self.assertEqual(len(realm["users"]), 8)
+        self.assertEqual(len(realm["users"]), 6)
         for user in realm["users"]:
             self.assertEqual(user["credentials"][0]["value"], values["LAB_DEMO_PASSWORD"])
         clients = {c["clientId"]: c for c in realm["clients"]}

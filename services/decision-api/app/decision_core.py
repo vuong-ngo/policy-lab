@@ -42,7 +42,7 @@ class DecisionCore:
             return self.engine_cedar.authorize(subject, action, resource_type, resource_id, facts)
         if engine == "keycloak":
             return self.engine_keycloak.authorize(
-                subject, action, resource_type, resource_id, facts=facts, bearer_token=bearer_token
+                subject, action, resource_type, resource_id, bearer_token=bearer_token
             )
         raise ValueError(f"Engine '{engine}' không được hỗ trợ.")
 

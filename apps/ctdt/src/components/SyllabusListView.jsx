@@ -1,16 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { Button, Empty, Input, Select, Table, Tooltip } from 'antd';
-import { Eye, Lock, Search } from 'lucide-react';
+import { Eye, Edit3, Lock, Search } from 'lucide-react';
 import FlatBadge from './FlatBadge';
-import { STATUS_CONFIG, THEME, formatDateTime } from '../theme';
+import { THEME, formatDateTime } from '../theme';
 
 export default function SyllabusListView({
   syllabi,
   catalogSyllabi,
   onOpenDetail,
+  onEdit,
 }) {
   const [searchText, setSearchText] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all');
   const [filterSemester, setFilterSemester] = useState('all');
 
   const semesterOptions = useMemo(() => {
@@ -32,8 +32,6 @@ export default function SyllabusListView({
         khoa: item.khoa,
         credits: null,
         semester: null,
-        version: null,
-        status: null,
         updated_at: null,
         _restricted: true,
       }));
@@ -48,13 +46,12 @@ export default function SyllabusListView({
         item.id.toLowerCase().includes(q) ||
         (item.ten || '').toLowerCase().includes(q);
       if (item._restricted) {
-        return matchSearch && filterStatus === 'all' && filterSemester === 'all';
+        return matchSearch && filterSemester === 'all';
       }
-      const matchStatus = filterStatus === 'all' || item.status === filterStatus;
       const matchSemester = filterSemester === 'all' || item.semester === filterSemester;
-      return matchSearch && matchStatus && matchSemester;
+      return matchSearch && matchSemester;
     });
-  }, [combinedRows, searchText, filterStatus, filterSemester]);
+  }, [combinedRows, searchText, filterSemester]);
 
   const columns = [
     {
@@ -115,33 +112,28 @@ export default function SyllabusListView({
       width: 110,
     },
     {
-      title: 'Version',
-      dataIndex: 'version',
-      key: 'version',
-      width: 90,
-      align: 'center',
-      render: (v, record) => (record._restricted ? '—' : `v${v ?? 1}`),
+      title: 'Semester',
+      dataIndex: 'semester',
+      key: 'semester',
+      width: 145,
+      render: (v, record) => (record._restricted ? '—' : v || '—'),
     },
     {
-      title: 'Status',
-      dataIndex: 'status',
-      key: 'status',
-      width: 150,
+      title: 'Access',
+      key: 'access',
+      width: 135,
       align: 'center',
-      render: (st, record) => {
-        if (record._restricted) {
-          return (
-            <FlatBadge
-              label="Restricted"
-              bg={THEME.cream}
-              color={THEME.textSub}
-              minWidth={112}
-            />
-          );
-        }
-        const cfg = STATUS_CONFIG[st] || STATUS_CONFIG.draft;
-        return <FlatBadge label={cfg.label} bg={cfg.bg} color={cfg.color} minWidth={112} />;
-      },
+      render: (_, record) =>
+        record._restricted ? (
+          <FlatBadge label="Restricted" bg={THEME.cream} color={THEME.textSub} minWidth={96} />
+        ) : (
+          <FlatBadge
+            label={record.can_edit ? 'Can Edit' : 'View Only'}
+            bg={record.can_edit ? THEME.mintBg : THEME.roseSoft}
+            color={record.can_edit ? THEME.primaryDark : THEME.draftText}
+            minWidth={96}
+          />
+        ),
     },
     {
       title: 'Last Updated',
@@ -153,22 +145,39 @@ export default function SyllabusListView({
     {
       title: 'Action',
       key: 'actions',
-      width: 115,
+      width: 175,
       align: 'center',
       render: (_, record) => (
-        <Button
-          size="small"
-          icon={record._restricted ? <Lock size={14} /> : <Eye size={14} />}
-          onClick={() => onOpenDetail(record.id)}
-          style={{
-            backgroundColor: record._restricted ? THEME.peach : THEME.softBtnBg,
-            color: record._restricted ? THEME.peachText : THEME.primaryDark,
-            border: 'none',
-            fontWeight: 600,
-          }}
-        >
-          View
-        </Button>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Button
+            size="small"
+            icon={record._restricted ? <Lock size={14} /> : <Eye size={14} />}
+            onClick={() => onOpenDetail(record.id)}
+            style={{
+              backgroundColor: record._restricted ? THEME.peach : THEME.softBtnBg,
+              color: record._restricted ? THEME.peachText : THEME.primaryDark,
+              border: 'none',
+              fontWeight: 600,
+            }}
+          >
+            View
+          </Button>
+          {!record._restricted && record.can_edit && onEdit && (
+            <Button
+              size="small"
+              type="primary"
+              icon={<Edit3 size={14} />}
+              onClick={() => onEdit(record)}
+              style={{
+                backgroundColor: THEME.primaryDark,
+                border: 'none',
+                fontWeight: 600,
+              }}
+            >
+              Edit
+            </Button>
+          )}
+        </div>
       ),
     },
   ];
@@ -201,17 +210,6 @@ export default function SyllabusListView({
             onChange={(e) => setSearchText(e.target.value)}
             style={{ width: 280, maxWidth: '100%' }}
             allowClear
-          />
-          <Select
-            value={filterStatus}
-            onChange={setFilterStatus}
-            style={{ width: 175, maxWidth: '100%' }}
-            options={[
-              { value: 'all', label: 'All statuses' },
-              { value: 'draft', label: 'Draft' },
-              { value: 'pending', label: 'Pending Approval' },
-              { value: 'approved', label: 'Approved' },
-            ]}
           />
           <Select
             value={filterSemester}

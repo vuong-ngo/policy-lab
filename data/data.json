@@ -22,16 +22,6 @@
       ],
       "courses_teach": []
     },
-    "truong_khoa_cntt": {
-      "role": "truong_khoa",
-      "khoa": "CNTT",
-      "courses_teach": []
-    },
-    "truong_khoa_toan": {
-      "role": "truong_khoa",
-      "khoa": "TOAN",
-      "courses_teach": []
-    },
     "sv_01": {
       "role": "sinh_vien",
       "khoa": "CNTT"
@@ -48,13 +38,11 @@
   "syllabi": {
     "DC-CNTT-001": {
       "khoa": "CNTT",
-      "ten": "Information Security",
-      "status": "draft"
+      "ten": "Information Security"
     },
     "DC-TOAN-001": {
       "khoa": "TOAN",
-      "ten": "Calculus",
-      "status": "draft"
+      "ten": "Calculus"
     }
   },
   "courses": {
