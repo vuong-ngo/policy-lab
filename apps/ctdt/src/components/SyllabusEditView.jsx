@@ -136,7 +136,6 @@ export default function SyllabusEditView({
       await apiRequest(`/api/syllabi/${encodeURIComponent(syllabus.id)}`, {
         method: 'PUT',
         body: buildPayload(),
-        engine: activeEngine,
         onUnauthorized,
       });
       message.success('Syllabus saved.');

@@ -342,3 +342,31 @@ def test_keycloak_admin_auth_refreshes_on_401_and_retries_timeout():
     assert tok == "tok-fresh"
     assert attempts["count"] == 3
     assert mock_sleep.call_count == 2
+
+
+def test_lab_control_page_and_engine_switch(monkeypatch):
+    """Standalone /lab control page switches active engine when LAB_MODE=true and returns 404 when LAB_MODE=false."""
+    from app.pep import get_active_engine, set_active_engine
+
+    client = TestClient(app)
+    prev_engine = get_active_engine()
+    try:
+        monkeypatch.setenv("LAB_MODE", "false")
+        assert client.get("/lab").status_code == 404
+        assert client.get("/lab/status").status_code == 404
+        assert client.post("/lab/engine", json={"engine": "cedar"}).status_code == 404
+
+        monkeypatch.setenv("LAB_MODE", "true")
+        page = client.get("/lab")
+        assert page.status_code == 200
+        assert "Authorization Engine Control" in page.text
+
+        switched = client.post("/lab/engine", json={"engine": "cedar"})
+        assert switched.status_code == 200
+        assert switched.json() == {"engine": "cedar"}
+        assert client.get("/lab/status").json()["engine"] == "cedar"
+
+        invalid = client.post("/lab/engine", json={"engine": "unknown"})
+        assert invalid.status_code == 400
+    finally:
+        set_active_engine(prev_engine)

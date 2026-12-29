@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Spin, message } from 'antd';
+import { Alert, Button, Spin } from 'antd';
 import { FileText, GraduationCap, LayoutGrid } from 'lucide-react';
 import { getAppConfig, initKeycloak, keycloak } from './auth/keycloak';
 import { apiRequest } from './api/client';
-import { AUTH_ENGINES, THEME, getErrorDetail } from './theme';
+import { THEME, getErrorDetail } from './theme';
 import AppShell from './components/AppShell';
 import LoginView from './components/LoginView';
 import DashboardView from './components/DashboardView';
@@ -36,70 +36,60 @@ export default function App() {
     setAuthError('Session expired or invalid (401). Please sign in again.');
   }, []);
 
-  const loadAllData = useCallback(
-    async (selectedEngine) => {
-      setLoading(true);
-      const errors = [];
-      const requests = [
-        {
-          label: 'User profile',
-          promise: apiRequest('/api/me', {
-            engine: selectedEngine,
-            onUnauthorized: handleUnauthorized,
-          }),
-          onSuccess: (res) => setProfile(res),
-        },
-        {
-          label: 'Syllabi',
-          promise: apiRequest('/api/syllabi', {
-            engine: selectedEngine,
-            onUnauthorized: handleUnauthorized,
-          }),
-          onSuccess: (res) => setSyllabi(res?.items || []),
-        },
-      ];
-
-      if (labMode) {
-        requests.push(
-          {
-            label: 'Syllabus directory',
-            promise: apiRequest('/api/lab/catalog', {
-              engine: selectedEngine,
-              onUnauthorized: handleUnauthorized,
-            }),
-            onSuccess: (res) => setCatalog(res || { syllabi: [] }),
-          },
-          {
-            label: 'Active engine',
-            promise: apiRequest('/api/lab/engine', {
-              engine: selectedEngine,
-              onUnauthorized: handleUnauthorized,
-            }),
-            onSuccess: (res) => {
-              if (res?.engine && !selectedEngine) {
-                setEngine(res.engine);
-              }
-            },
+  const loadAllData = useCallback(async () => {
+    setLoading(true);
+    const errors = [];
+    const requests = [
+      {
+        label: 'User profile',
+        promise: apiRequest('/api/me', {
+          onUnauthorized: handleUnauthorized,
+        }),
+        onSuccess: (res) => {
+          setProfile(res);
+          if (res?.default_engine) {
+            setEngine(res.default_engine);
           }
+        },
+      },
+      {
+        label: 'Syllabi',
+        promise: apiRequest('/api/syllabi', {
+          onUnauthorized: handleUnauthorized,
+        }),
+        onSuccess: (res) => {
+          setSyllabi(res?.items || []);
+          if (res?.engine) {
+            setEngine(res.engine);
+          }
+        },
+      },
+    ];
+
+    if (labMode) {
+      requests.push({
+        label: 'Syllabus directory',
+        promise: apiRequest('/api/lab/catalog', {
+          onUnauthorized: handleUnauthorized,
+        }),
+        onSuccess: (res) => setCatalog(res || { syllabi: [] }),
+      });
+    }
+
+    const results = await Promise.allSettled(requests.map((r) => r.promise));
+    results.forEach((result, idx) => {
+      if (result.status === 'fulfilled') {
+        requests[idx].onSuccess(result.value);
+      } else if (result.reason?.status !== 401) {
+        errors.push(
+          `${requests[idx].label}: ${getErrorDetail(result.reason, 'Unable to load data.')}`
         );
       }
+    });
 
-      const results = await Promise.allSettled(requests.map((r) => r.promise));
-      results.forEach((result, idx) => {
-        if (result.status === 'fulfilled') {
-          requests[idx].onSuccess(result.value);
-        } else if (result.reason?.status !== 401) {
-          errors.push(
-            `${requests[idx].label}: ${getErrorDetail(result.reason, 'Unable to load data.')}`
-          );
-        }
-      });
-
-      setApiErrors(errors);
-      setLoading(false);
-    },
-    [handleUnauthorized, labMode]
-  );
+    setApiErrors(errors);
+    setLoading(false);
+  }, [handleUnauthorized, labMode]);
 
   useEffect(() => {
     initKeycloak()
@@ -124,9 +114,9 @@ export default function App() {
 
   useEffect(() => {
     if (authenticated) {
-      loadAllData(engine);
+      loadAllData();
     }
-  }, [authenticated, engine, loadAllData]);
+  }, [authenticated, loadAllData]);
 
   if (!authReady) {
     return (
@@ -155,8 +145,6 @@ export default function App() {
     profile?.ho_ten || profile?.username || keycloak.tokenParsed?.preferred_username || 'User';
   const username = profile?.username || keycloak.tokenParsed?.preferred_username;
   const avatarLetter = displayName.trim().charAt(0).toUpperCase() || 'U';
-  const isLecturer =
-    profile?.role === 'giang_vien' || (profile?.jwt_roles || []).includes('giang_vien');
 
   const menuItems = [
     { key: 'dashboard', label: 'Overview', icon: LayoutGrid },
@@ -177,25 +165,6 @@ export default function App() {
     },
   };
 
-  const handleEngineChange = async (next) => {
-    setEngine(next);
-    if (labMode && isLecturer) {
-      try {
-        await apiRequest('/api/lab/engine', {
-          method: 'POST',
-          body: { engine: next },
-          onUnauthorized: handleUnauthorized,
-        });
-      } catch (err) {
-        if (err.status !== 401) {
-          message.warning(getErrorDetail(err, 'Unable to update default engine on server.'));
-        }
-      }
-    }
-    const found = AUTH_ENGINES.find((e) => e.value === next);
-    message.info(`Active engine: ${found?.label || next}`);
-  };
-
   const openDetail = (syllabusId) => {
     setSelectedSyllabusId(syllabusId);
     setEditingSyllabus(null);
@@ -212,9 +181,6 @@ export default function App() {
     <AppShell
       sidebarCollapsed={sidebarCollapsed}
       onToggleSidebar={() => setSidebarCollapsed((prev) => !prev)}
-      labMode={labMode}
-      engine={engine}
-      onEngineChange={handleEngineChange}
       displayName={displayName}
       username={username}
       avatarLetter={avatarLetter}
@@ -235,7 +201,7 @@ export default function App() {
           message="Some data could not be loaded"
           description={apiErrors.join(' · ')}
           action={
-            <Button size="small" onClick={() => loadAllData(engine)}>
+            <Button size="small" onClick={() => loadAllData()}>
               Retry
             </Button>
           }
@@ -280,7 +246,7 @@ export default function App() {
               onUnauthorized={handleUnauthorized}
               onCancel={() => openDetail(editingSyllabus.id)}
               onSaved={async (id) => {
-                await loadAllData(engine);
+                await loadAllData();
                 openDetail(id);
               }}
             />
