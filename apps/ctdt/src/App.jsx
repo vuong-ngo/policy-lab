@@ -92,6 +92,13 @@ export default function App() {
   }, [handleUnauthorized, labMode]);
 
   useEffect(() => {
+    keycloak.onAuthLogout = () => {
+      setAuthenticated(false);
+      setProfile(null);
+      setSyllabi([]);
+      setAuthError('Your Keycloak session changed or ended in another tab. Please sign in again.');
+    };
+
     initKeycloak()
       .then((auth) => {
         setAuthenticated(Boolean(auth));
@@ -103,6 +110,10 @@ export default function App() {
         );
         setAuthReady(true);
       });
+
+    return () => {
+      keycloak.onAuthLogout = undefined;
+    };
   }, []);
 
   useEffect(() => {
