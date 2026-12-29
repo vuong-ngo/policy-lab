@@ -1,6 +1,6 @@
 # Shared Decision API
 
-> The [imported API](app/main.py) exposes `GET /health`, `POST /authorize` for the lab runner and `POST /api/authorize` for authenticated requests. The latter derives the subject from a bearer JWT. See [working request paths](../../docs/configuration.md#sample-requests). The IF-01 contract below describes the target interface. `/v1/decisions` remains a proposal.
+> The [imported API](app/main.py) exposes `GET /health`, `POST /authorize` for the lab runner (enabled only when `LAB_MODE=true`; returns `404` when `LAB_MODE=false`), and `POST /api/authorize` for authenticated requests (deriving the subject from a bearer JWT). Cedar is evaluated strictly over HTTP via [`services/cedar`](../cedar/README.md), and verification/test-only Python packages live in `requirements-verification.txt`. See [working request paths](../../docs/configuration.md#sample-requests). The IF-01 contract below describes the target interface. `/v1/decisions` remains a proposal.
 
 [Architecture](../../docs/architecture/README.md) · [Data contract](../../data/README.md) · [Verification](../../tools/README.md)
 

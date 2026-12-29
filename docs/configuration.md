@@ -9,7 +9,7 @@ Run commands from the root. Use Python 3.10+, Bash, Make and Docker Compose with
 1. Run `make check` to validate configuration and fixtures without starting containers.
 2. Run `make init` to generate the ignored `.env`, private Keycloak import and Moodle overrides. It fills in the [template](../.env.example) on first use. An existing incomplete file is preserved. Fill any missing keys locally, using random hexadecimal secrets for URL safety.
 3. Choose `DEFAULT_ENGINE` from `opa`, `cedar` and `keycloak`. Edit ports before first startup. Run `make init` again after edits to refresh the import. Keycloak imports a new realm on first startup. For an existing volume, reconcile changes in the running realm as well.
-4. Start the desired profile. Use `localhost` for browser login so the issuer matches the API configuration. The lab includes an unauthenticated runner endpoint. Keep it on loopback.
+4. Start the desired profile. Use `localhost` for browser login so the issuer matches the API configuration. The lab runner endpoint (`POST /authorize`) is only enabled when `LAB_MODE=true` (returns `404` when `LAB_MODE=false`) and should stay on loopback.
 
 The Keycloak administrator uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PASSWORD`. The six synthetic users share `LAB_DEMO_PASSWORD`. Use `LAB_ADMIN_KEY` only for lab administration. Grafana uses `admin` with `GRAFANA_ADMIN_PASSWORD` and queries PostgreSQL via the read-only role `grafana_ro` (`GRAFANA_DB_PASSWORD`). On a machine with an existing `.env` and PostgreSQL volume, add both Grafana password keys to `.env`, recreate `postgres` with `docker compose --profile integration up -d postgres` (do not use `restart`), then run `docker compose --profile integration exec -T postgres /docker-entrypoint-initdb.d/03-grafana-ro.sh` and `docker compose --profile integration up -d grafana`. Keep `.env`, `.runtime/`, `apps/moodle/.env`, logs and expanded Compose output private.
 
@@ -18,10 +18,12 @@ The Keycloak administrator uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PA
 | Command | Services |
 |---|---|
 | `make up` | OPA and Keycloak |
-| `make integration` | Adds PostgreSQL, Cedar, the Decision API and Grafana |
-| `make ctdt` | Integration stack with CTDT only |
+| `make integration` | Adds PostgreSQL, Cedar, the Decision API and Grafana, then runs `make migrate` and `make sync` |
+| `make ctdt` | Integration stack with CTDT only (runs `make migrate` and `make sync`) |
 | `make moodle` | Integration stack with Moodle only (configure, startup and seed) |
 | `make apps` / `make both` | Integration stack with both CTDT and Moodle |
+| `make migrate` | Runs idempotent SQL migrations in `services/postgres/migrations/` and `03-grafana-ro.sh` |
+| `make sync` | Synchronizes PostgreSQL users, syllabi, courses and active enrollments to Keycloak AuthZ |
 | `make down` | Stop both projects and keep volumes |
 
 Moodle uses its own Compose project and connects to `policy-lab_default`. See `bash tools/moodle.sh ps` for status. The Decision API writes to `.runtime/logs/`. The runner reads fixtures and logs and writes reports under `evidence/`.
