@@ -77,7 +77,6 @@ services:
       DATABASE_URL: "postgresql://k6_user:${POSTGRES_PASSWORD:-}@postgres:5432/k6_authz"
       OPA_URL: http://opa:8181/v1/data/authz/allow
       CEDAR_URL: http://cedar:8182
-      CEDAR_BACKEND: http
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       KEYCLOAK_PUBLIC_URL: http://localhost:${KEYCLOAK_PORT:-8080}
       KEYCLOAK_ADMIN_USER: ${KEYCLOAK_ADMIN_USERNAME:-lab-admin}
@@ -87,12 +86,10 @@ services:
       LAB_ADMIN_KEY: ${LAB_ADMIN_KEY:-}
       AUTH_ENGINE: ${DEFAULT_ENGINE:-opa}
       LAB_MODE: "${LAB_MODE:-true}"
-      SHADOW_ENGINES: ${SHADOW_ENGINES:-}
       CORS_ALLOW_ORIGINS: http://localhost:${CTDT_PORT:-8082},http://127.0.0.1:${CTDT_PORT:-8082}
       UVICORN_LOG_LEVEL: ${LOG_LEVEL:-info}
       AUDIT_JSONL_PATH: /app/logs/audit.jsonl
     volumes:
-      - ./policies/cedar:/app/policies/cedar:ro
       - ./.runtime/logs:/app/logs
     depends_on:
       postgres:
