@@ -11,8 +11,10 @@ Run from the repository root. The [runner scripts](runner/) execute in the verif
 | `make check` | Validate Compose, fixtures, sources and Moodle configuration without launching services |
 | `python3 tools/verify_migration.py` | Compare Git ancestry, file contents and modes at the move checkpoint |
 | `make test-cedar` | Run Rust tests with Cargo |
-| `make test-api` | Run pytest in a Docker container |
-| `make integration` | Start the three engines, database and Decision API |
+| `make test-api` | Run pytest in a Docker container (using `requirements-verification.txt`) |
+| `make integration` | Start the three engines, database, Decision API and Grafana, then run `make migrate` and `make sync` |
+| `make migrate` | Apply idempotent PostgreSQL migrations and ensure the `grafana_ro` role |
+| `make sync` | Synchronize PostgreSQL data to Keycloak Authorization Services |
 | `make run-cases` | Compare 15 baseline cases across three engines via `/authorize` |
 | `make extended` | Include eight additional cases |
 | `make e2e` | Exercise authenticated resource routes and three authentication error cases |

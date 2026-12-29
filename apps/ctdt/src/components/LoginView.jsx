@@ -1,88 +1,122 @@
 import React from 'react';
-import { ShieldCheck, LogIn, Info } from 'lucide-react';
+import { Alert, Button, Table } from 'antd';
+import { LogIn, ShieldCheck } from 'lucide-react';
 import { keycloak } from '../auth/keycloak';
+import { THEME } from '../theme';
 
 const LAB_ACCOUNTS = [
-  { username: 'gv_cntt_01', role: 'Giảng viên', khoa: 'CNTT', note: 'Phụ trách LMS-ATTT01, sửa/xem DC-CNTT-001' },
-  { username: 'gv_toan_01', role: 'Giảng viên', khoa: 'TOAN', note: 'Phụ trách LMS-GT01, sửa/xem DC-TOAN-001' },
-  { username: 'gv_kiem_2khoa', role: 'Giảng viên', khoa: 'CNTT (phụ: TOAN)', note: 'Ca biên CT06 (chỉ Khoa chính được sửa)' },
-  { username: 'sv_01', role: 'Sinh viên', khoa: 'CNTT', note: 'Đã ghi danh LMS-ATTT01 (chỉ xem)' },
-  { username: 'sv_02', role: 'Sinh viên', khoa: 'CNTT', note: 'Đã ghi danh LMS-GT01 (chưa ghi danh ATTT01)' },
-  { username: 'sv_huy', role: 'Sinh viên', khoa: 'CNTT', note: 'Ca biên LM03 (đã hủy ghi danh LMS-ATTT01)' },
+  { username: 'gv_cntt_01', role: 'Lecturer', dept: 'CNTT', scenario: 'View & edit DC-CNTT-001; manage LMS-ATTT01' },
+  { username: 'gv_toan_01', role: 'Lecturer', dept: 'TOAN', scenario: 'View & edit DC-TOAN-001; manage LMS-GT01' },
+  { username: 'gv_kiem_2khoa', role: 'Lecturer', dept: 'CNTT (secondary: TOAN)', scenario: 'Boundary case CT06 (primary department only)' },
+  { username: 'sv_01', role: 'Student', dept: 'CNTT', scenario: 'Denied on syllabi (FR-02); enrolled in LMS-ATTT01' },
+  { username: 'sv_02', role: 'Student', dept: 'CNTT', scenario: 'Denied on syllabi; enrolled in LMS-GT01' },
+  { username: 'sv_huy', role: 'Student', dept: 'CNTT', scenario: 'Boundary case LM03 (cancelled enrollment)' },
 ];
 
 export default function LoginView({ authError }) {
+  const columns = [
+    { title: 'Username', dataIndex: 'username', key: 'username', render: (t) => <code>{t}</code> },
+    { title: 'Role', dataIndex: 'role', key: 'role', width: 150 },
+    { title: 'Department', dataIndex: 'dept', key: 'dept', width: 170 },
+    { title: 'Representative Scenario', dataIndex: 'scenario', key: 'scenario' },
+  ];
+
   return (
-    <div className="login-page">
-      <div className="login-card">
+    <div
+      style={{
+        minHeight: '100vh',
+        backgroundColor: THEME.bgApp,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+      }}
+    >
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 820,
+          backgroundColor: THEME.surface,
+          borderRadius: 12,
+          border: `1px solid ${THEME.border}`,
+          padding: 32,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 20,
+          boxShadow: THEME.loginShadow,
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div className="brand-icon" style={{ width: 48, height: 48 }}>
+          <div
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 10,
+              backgroundColor: THEME.primaryDark,
+              color: THEME.surface,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
             <ShieldCheck size={26} />
           </div>
+            <div>
+              <h1 style={{ margin: 0, fontSize: 22, color: THEME.textMain }}>
+                K6 AuthZ Lab — Syllabus Management
+              </h1>
+              <p style={{ margin: '4px 0 0', color: THEME.textSub, fontSize: 14 }}>
+                Comparing three authorization engines: <strong>Keycloak AuthZ</strong> · <strong>OPA</strong> · <strong>Cedar</strong>
+              </p>
+            </div>
+          </div>
+
+          {authError && <Alert type="error" showIcon message={authError} />}
+
+          <Alert
+            type="info"
+            showIcon
+            message="Keycloak OIDC Authentication (Authorization Code + PKCE)"
+            description="Sign in via the lab realm k6-lab. Every allow/deny decision is enforced by the Decision API using the signed Bearer JWT and PostgreSQL facts."
+          />
+
           <div>
-            <h1 style={{ margin: 0, fontSize: 22 }}>Hệ Thống Mẫu Phân Quyền CTĐT K6</h1>
-            <p style={{ margin: '4px 0 0', color: '#475569', fontSize: 14 }}>
-              So sánh 3 bộ thực thi phân quyền: <strong>Keycloak AuthZ</strong> · <strong>OPA</strong> · <strong>Cedar</strong>
+            <Button
+              type="primary"
+              size="large"
+              icon={<LogIn size={18} />}
+              onClick={() => keycloak.login()}
+              style={{
+                backgroundColor: THEME.primaryDark,
+                border: 'none',
+                fontWeight: 600,
+                height: 44,
+                padding: '0 22px',
+              }}
+            >
+              Sign in with Keycloak (OIDC + PKCE)
+            </Button>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: THEME.textMain, marginBottom: 10 }}>
+              Synthetic Lab Accounts
+            </div>
+            <Table
+              size="small"
+              bordered
+              pagination={false}
+              scroll={{ x: 'max-content' }}
+              rowKey="username"
+              dataSource={LAB_ACCOUNTS}
+              columns={columns}
+            />
+            <p style={{ fontSize: 12, color: THEME.textMuted, marginTop: 8, marginBottom: 0 }}>
+              All accounts are synthetic lab identities isolated from real institutional systems (NFR-01).
             </p>
           </div>
         </div>
-
-        {authError && (
-          <div className="alert alert-error">
-            <span>{authError}</span>
-          </div>
-        )}
-
-        <div className="alert alert-info">
-          <Info size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-          <div>
-            Ứng dụng xác thực bằng <strong>Keycloak OIDC (Authorization Code + PKCE)</strong> trên realm lab <code>k6-lab</code>.
-            Mọi quyết định cho phép/từ chối đều do Backend kiểm tra từ JWT đã ký và dữ kiện PostgreSQL.
-          </div>
-        </div>
-
-        <div>
-          <button
-            className="btn btn-primary"
-            style={{ padding: '12px 20px', fontSize: 15 }}
-            onClick={() => keycloak.login()}
-          >
-            <LogIn size={18} />
-            Đăng nhập qua Keycloak (OIDC + PKCE)
-          </button>
-        </div>
-
-        <div>
-          <h3 style={{ fontSize: 14, marginBottom: 8, color: '#334155' }}>
-            Danh sách tài khoản lab giả lập (dùng để kiểm thử các ca SRS)
-          </h3>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Username</th>
-                  <th>Vai trò</th>
-                  <th>Khoa</th>
-                  <th>Kịch bản đại diện</th>
-                </tr>
-              </thead>
-              <tbody>
-                {LAB_ACCOUNTS.map((acc) => (
-                  <tr key={acc.username}>
-                    <td><code>{acc.username}</code></td>
-                    <td>{acc.role}</td>
-                    <td>{acc.khoa}</td>
-                    <td>{acc.note}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p style={{ fontSize: 12, color: '#64748b', marginTop: 8, marginBottom: 0 }}>
-            Lưu ý: Toàn bộ tài khoản là dữ liệu giả lập lab, không liên kết với tài khoản Moodle hay hệ thống của Trường (NFR-01).
-          </p>
-        </div>
       </div>
-    </div>
   );
 }

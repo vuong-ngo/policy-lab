@@ -1,0 +1,88 @@
+{
+  "uid": "policy-lab-benchmark-latency",
+  "title": "Độ trễ p50 / p90 / p95 (FR-08)",
+  "tags": ["policy-lab", "benchmark", "FR-08"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "editable": false,
+  "panels": [
+    {
+      "id": 5,
+      "type": "text",
+      "title": "Giải thích các mốc đo",
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "- **Mốc A**: thời gian gọi engine (`latency_ms`).\n- **Mốc B**: lấy dữ liệu từ database rồi gọi engine (`end_to_end_ms`), chưa tính mạng tới trình duyệt.\n- **P95**: 95% số lần đo không vượt quá giá trị này."
+      }
+    },
+    {
+      "id": 1,
+      "type": "barchart",
+      "title": "So sánh độ trễ Mốc (A) Engine — P50 / P90 / P95 (ms)",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "postgres", "uid": "policylab-postgres" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT UPPER(engine) AS engine, ROUND(p50::numeric, 3) AS \"P50 (A)\", ROUND(p90::numeric, 3) AS \"P90 (A)\", ROUND(p95::numeric, 3) AS \"P95 (A)\" FROM (SELECT DISTINCT ON (engine) * FROM benchmark_run ORDER BY engine, started_at DESC, id DESC) latest ORDER BY p95 ASC"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "options": { "orientation": "vertical", "showValue": "always" }
+    },
+    {
+      "id": 2,
+      "type": "barchart",
+      "title": "So sánh độ trễ Mốc (B) Core E2E — P50 / P90 / P95 (ms)",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "postgres", "uid": "policylab-postgres" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT UPPER(engine) AS engine, ROUND(p50_e2e::numeric, 3) AS \"P50 (B)\", ROUND(p90_e2e::numeric, 3) AS \"P90 (B)\", ROUND(p95_e2e::numeric, 3) AS \"P95 (B)\" FROM (SELECT DISTINCT ON (engine) * FROM benchmark_run ORDER BY engine, started_at DESC, id DESC) latest ORDER BY p95_e2e ASC NULLS LAST"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "options": { "orientation": "vertical", "showValue": "always" }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Kết quả benchmark mới nhất theo Engine (FR-08)",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 13 },
+      "datasource": { "type": "postgres", "uid": "policylab-postgres" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT UPPER(engine) AS \"Engine\", n AS \"N\", warmup AS \"Warm-up\", ROUND(p50::numeric, 3) AS \"P50 (A) ms\", ROUND(p90::numeric, 3) AS \"P90 (A) ms\", ROUND(p95::numeric, 3) AS \"P95 (A) ms\", ROUND(p50_e2e::numeric, 3) AS \"P50 (B) ms\", ROUND(p90_e2e::numeric, 3) AS \"P90 (B) ms\", ROUND(p95_e2e::numeric, 3) AS \"P95 (B) ms\", COALESCE(config_json->>'cpu', 'Host') || ' (' || COALESCE(config_json->>'ram', 'RAM') || ')' AS \"Cấu hình máy\", started_at AS \"Thời điểm đo\" FROM (SELECT DISTINCT ON (engine) * FROM benchmark_run ORDER BY engine, started_at DESC, id DESC) latest ORDER BY p95 ASC"
+        }
+      ],
+      "options": { "showHeader": true }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Lịch sử các lượt đo benchmark (30 lượt gần nhất)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 20 },
+      "datasource": { "type": "postgres", "uid": "policylab-postgres" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT started_at AS \"Thời điểm đo\", UPPER(engine) AS \"Engine\", n AS \"N\", warmup AS \"Warm-up\", ROUND(p50::numeric, 3) AS \"P50 (A) ms\", ROUND(p90::numeric, 3) AS \"P90 (A) ms\", ROUND(p95::numeric, 3) AS \"P95 (A) ms\", ROUND(p50_e2e::numeric, 3) AS \"P50 (B) ms\", ROUND(p90_e2e::numeric, 3) AS \"P90 (B) ms\", ROUND(p95_e2e::numeric, 3) AS \"P95 (B) ms\", ROUND(mean_ms::numeric, 3) AS \"Mean (A) ms\" FROM benchmark_run ORDER BY started_at DESC, id DESC LIMIT 30"
+        }
+      ],
+      "options": { "showHeader": true }
+    }
+  ]
+}

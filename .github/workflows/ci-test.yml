@@ -28,7 +28,9 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: services/decision-api/requirements.txt
+          cache-dependency-path: |
+            services/decision-api/requirements.txt
+            services/decision-api/requirements-verification.txt
 
       - name: Run host checks (Compose, Moodle & tools tests, fixtures)
         run: make check
@@ -44,9 +46,8 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/services/decision-api
           AUDIT_JSONL_PATH: ${{ runner.temp }}/audit.jsonl
-          CEDAR_POLICIES_PATH: ${{ github.workspace }}/policies/cedar/policies.cedar
         run: |
-          pip install -r services/decision-api/requirements.txt
+          pip install -r services/decision-api/requirements.txt -r services/decision-api/requirements-verification.txt
           pytest -v -p no:cacheprovider services/decision-api/tests
 
   cedar:

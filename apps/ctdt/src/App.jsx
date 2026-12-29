@@ -1,81 +1,105 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ShieldCheck,
-  LayoutDashboard,
-  BookOpen,
-  GraduationCap,
-  ScrollText,
-  Gauge,
-  KeyRound,
-  LogOut,
-  User,
-} from 'lucide-react';
+import { Alert, Button, Spin, message } from 'antd';
+import { FileText, GraduationCap, LayoutGrid } from 'lucide-react';
 import { getAppConfig, initKeycloak, keycloak } from './auth/keycloak';
 import { apiRequest } from './api/client';
+import { AUTH_ENGINES, THEME, getErrorDetail } from './theme';
+import AppShell from './components/AppShell';
 import LoginView from './components/LoginView';
-import OverviewTab from './components/OverviewTab';
-import ResourcesTab from './components/ResourcesTab';
-import LogsTab from './components/LogsTab';
-import BenchmarkTab from './components/BenchmarkTab';
-import LabAdminTab from './components/LabAdminTab';
+import DashboardView from './components/DashboardView';
+import SyllabusListView from './components/SyllabusListView';
+import SyllabusDetailView from './components/SyllabusDetailView';
+import SyllabusEditView from './components/SyllabusEditView';
 
 export default function App() {
   const { labMode } = getAppConfig();
   const [authReady, setAuthReady] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [authError, setAuthError] = useState('');
-  const [activeTab, setActiveTab] = useState('overview');
-  const [engine, setEngine] = useState('opa');
 
+  const [activePage, setActivePage] = useState('dashboard');
+  const [selectedSyllabusId, setSelectedSyllabusId] = useState(null);
+  const [editingSyllabus, setEditingSyllabus] = useState(null);
+  const [engine, setEngine] = useState('opa');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth <= 1024
+  );
+
+  const [loading, setLoading] = useState(false);
+  const [apiErrors, setApiErrors] = useState([]);
   const [profile, setProfile] = useState(null);
   const [syllabi, setSyllabi] = useState([]);
-  const [courses, setCourses] = useState([]);
-  const [catalog, setCatalog] = useState({ syllabi: [], courses: [] });
-  const [logs, setLogs] = useState([]);
-  const [benchmarks, setBenchmarks] = useState([]);
+  const [catalog, setCatalog] = useState({ syllabi: [] });
 
   const handleUnauthorized = useCallback(() => {
     setAuthenticated(false);
-    setAuthError('Phiên đăng nhập không hợp lệ hoặc đã hết hạn (401). Vui lòng đăng nhập lại.');
+    setAuthError('Session expired or invalid (401). Please sign in again.');
   }, []);
 
-  const loadAllData = useCallback(async (selectedEngine) => {
-    try {
-      const [meRes, sylRes, crsRes, logRes, benchRes] = await Promise.all([
-        apiRequest('/api/me', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/syllabi', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/courses', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/logs?source=app&limit=100', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-        apiRequest('/api/benchmark', { engine: selectedEngine, onUnauthorized: handleUnauthorized }),
-      ]);
-      setProfile(meRes);
-      setSyllabi(sylRes.items || []);
-      setCourses(crsRes.items || []);
-      setLogs(logRes.items || []);
-      setBenchmarks(benchRes.latest || []);
+  const loadAllData = useCallback(
+    async (selectedEngine) => {
+      setLoading(true);
+      const errors = [];
+      const requests = [
+        {
+          label: 'User profile',
+          promise: apiRequest('/api/me', {
+            engine: selectedEngine,
+            onUnauthorized: handleUnauthorized,
+          }),
+          onSuccess: (res) => setProfile(res),
+        },
+        {
+          label: 'Syllabi',
+          promise: apiRequest('/api/syllabi', {
+            engine: selectedEngine,
+            onUnauthorized: handleUnauthorized,
+          }),
+          onSuccess: (res) => setSyllabi(res?.items || []),
+        },
+      ];
 
       if (labMode) {
-        const [catRes, engRes] = await Promise.all([
-          apiRequest('/api/lab/catalog', {
-            engine: selectedEngine,
-            onUnauthorized: handleUnauthorized,
-          }),
-          apiRequest('/api/lab/engine', {
-            engine: selectedEngine,
-            onUnauthorized: handleUnauthorized,
-          }),
-        ]);
-        setCatalog(catRes);
-        if (engRes?.engine && engRes.engine !== selectedEngine) {
-          setEngine(engRes.engine);
+        requests.push(
+          {
+            label: 'Syllabus directory',
+            promise: apiRequest('/api/lab/catalog', {
+              engine: selectedEngine,
+              onUnauthorized: handleUnauthorized,
+            }),
+            onSuccess: (res) => setCatalog(res || { syllabi: [] }),
+          },
+          {
+            label: 'Active engine',
+            promise: apiRequest('/api/lab/engine', {
+              engine: selectedEngine,
+              onUnauthorized: handleUnauthorized,
+            }),
+            onSuccess: (res) => {
+              if (res?.engine && !selectedEngine) {
+                setEngine(res.engine);
+              }
+            },
+          }
+        );
+      }
+
+      const results = await Promise.allSettled(requests.map((r) => r.promise));
+      results.forEach((result, idx) => {
+        if (result.status === 'fulfilled') {
+          requests[idx].onSuccess(result.value);
+        } else if (result.reason?.status !== 401) {
+          errors.push(
+            `${requests[idx].label}: ${getErrorDetail(result.reason, 'Unable to load data.')}`
+          );
         }
-      }
-    } catch (err) {
-      if (err.status !== 401) {
-        console.error('Error loading dashboard data:', err);
-      }
-    }
-  }, [handleUnauthorized, labMode]);
+      });
+
+      setApiErrors(errors);
+      setLoading(false);
+    },
+    [handleUnauthorized, labMode]
+  );
 
   useEffect(() => {
     initKeycloak()
@@ -84,9 +108,18 @@ export default function App() {
         setAuthReady(true);
       })
       .catch((err) => {
-        setAuthError(`Không thể kết nối Keycloak OIDC: ${err?.message || 'kiểm tra container keycloak'}`);
+        setAuthError(
+          `Unable to connect to Keycloak OIDC: ${err?.message || 'verify Keycloak container'}`
+        );
         setAuthReady(true);
       });
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1024px)');
+    const sync = (e) => setSidebarCollapsed(e.matches);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
   }, []);
 
   useEffect(() => {
@@ -97,10 +130,16 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="login-page">
-        <div className="card" style={{ textAlign: 'center', padding: 36 }}>
-          <p style={{ margin: 0, fontWeight: 600 }}>Đang khởi tạo phiên xác thực Keycloak OIDC...</p>
-        </div>
+      <div
+        style={{
+          minHeight: '100vh',
+          backgroundColor: THEME.bgApp,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Spin size="large" tip="Initializing Keycloak OIDC session..." />
       </div>
     );
   }
@@ -109,184 +148,145 @@ export default function App() {
     return <LoginView authError={authError} />;
   }
 
-  const navItems = [
-    { id: 'overview', label: 'Trang chủ', icon: LayoutDashboard },
-    { id: 'syllabi', label: 'Đề cương (CTĐT)', icon: BookOpen },
-    { id: 'courses', label: 'Môn học (LMS)', icon: GraduationCap },
-    { id: 'logs', label: 'Nhật ký quyết định', icon: ScrollText },
-    { id: 'benchmark', label: 'Độ trễ P95', icon: Gauge },
-    ...(labMode ? [{ id: 'lab', label: 'Quản trị Lab', icon: KeyRound }] : []),
-  ];
+  const moodleUrl =
+    window.__APP_CONFIG__?.MOODLE_URL || import.meta.env.VITE_MOODLE_URL || 'http://localhost:8081';
 
-  const currentNav = navItems.find((n) => n.id === activeTab);
-  const canSwitchEngine =
+  const displayName =
+    profile?.ho_ten || profile?.username || keycloak.tokenParsed?.preferred_username || 'User';
+  const username = profile?.username || keycloak.tokenParsed?.preferred_username;
+  const avatarLetter = displayName.trim().charAt(0).toUpperCase() || 'U';
+  const isLecturer =
     profile?.role === 'giang_vien' || (profile?.jwt_roles || []).includes('giang_vien');
 
+  const menuItems = [
+    { key: 'dashboard', label: 'Overview', icon: LayoutGrid },
+    { key: 'list', label: 'Syllabi', icon: FileText },
+    { key: 'lms', label: 'Courses (LMS)', icon: GraduationCap, href: moodleUrl },
+  ];
+
+  const pageMeta = {
+    dashboard: { title: 'System Overview', crumb: 'Home / Overview' },
+    list: { title: 'Syllabus Directory', crumb: 'Home / Syllabi' },
+    detail: {
+      title: selectedSyllabusId ? `Syllabus Detail: ${selectedSyllabusId}` : 'Syllabus Detail',
+      crumb: 'Home / Syllabi / Detail',
+    },
+    edit: {
+      title: editingSyllabus ? `Edit Syllabus: ${editingSyllabus.id}` : 'Edit Syllabus',
+      crumb: 'Home / Syllabi / Edit',
+    },
+  };
+
+  const handleEngineChange = async (next) => {
+    setEngine(next);
+    if (labMode && isLecturer) {
+      try {
+        await apiRequest('/api/lab/engine', {
+          method: 'POST',
+          body: { engine: next },
+          onUnauthorized: handleUnauthorized,
+        });
+      } catch (err) {
+        if (err.status !== 401) {
+          message.warning(getErrorDetail(err, 'Unable to update default engine on server.'));
+        }
+      }
+    }
+    const found = AUTH_ENGINES.find((e) => e.value === next);
+    message.info(`Active engine: ${found?.label || next}`);
+  };
+
+  const openDetail = (syllabusId) => {
+    setSelectedSyllabusId(syllabusId);
+    setEditingSyllabus(null);
+    setActivePage('detail');
+  };
+
+  const openEdit = (syl) => {
+    setEditingSyllabus(syl);
+    setSelectedSyllabusId(syl.id);
+    setActivePage('edit');
+  };
+
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-icon">
-            <ShieldCheck size={20} />
-          </div>
-          <div>
-            <h1>K6 AuthZ Lab</h1>
-            <p>CTĐT · Keycloak · OPA · Cedar</p>
-          </div>
+    <AppShell
+      sidebarCollapsed={sidebarCollapsed}
+      onToggleSidebar={() => setSidebarCollapsed((prev) => !prev)}
+      labMode={labMode}
+      engine={engine}
+      onEngineChange={handleEngineChange}
+      displayName={displayName}
+      username={username}
+      avatarLetter={avatarLetter}
+      profile={profile}
+      menuItems={menuItems}
+      activePage={activePage}
+      onSelectPage={setActivePage}
+      pageMeta={pageMeta[activePage]}
+      onSignOut={() => keycloak.logout({ redirectUri: window.location.origin })}
+    >
+      {apiErrors.length > 0 && (
+        <Alert
+          type="error"
+          showIcon
+          closable
+          onClose={() => setApiErrors([])}
+          style={{ marginBottom: 18 }}
+          message="Some data could not be loaded"
+          description={apiErrors.join(' · ')}
+          action={
+            <Button size="small" onClick={() => loadAllData(engine)}>
+              Retry
+            </Button>
+          }
+        />
+      )}
+      {loading && activePage !== 'detail' && activePage !== 'edit' ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '60px 0' }}>
+          <Spin size="large" />
         </div>
-
-        <nav className="nav-list">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                className={`nav-btn ${activeTab === item.id ? 'active' : ''}`}
-                onClick={() => setActiveTab(item.id)}
-              >
-                <Icon size={17} />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-footer">
-          <div>Realm: <code>k6-lab</code></div>
-          <div style={{ marginTop: 4 }}>Chế độ: {labMode ? 'Lab Demo' : 'Standard'}</div>
-        </div>
-      </aside>
-
-      <div className="main-area">
-        <header className="topbar">
-          <div className="topbar-title">
-            <h2>{currentNav?.label}</h2>
-            <p>Hệ thống mẫu kiểm chứng phân quyền chi tiết qua Bearer JWT & Policy Enforcement Point</p>
-          </div>
-
-          <div className="topbar-controls">
-            {labMode && (
-              <div className="engine-box">
-                <label htmlFor="engine-select">Engine (X-Auth-Engine):</label>
-                <select
-                  id="engine-select"
-                  value={engine}
-                  disabled={!canSwitchEngine}
-                  title={
-                    canSwitchEngine
-                      ? 'Chọn engine phân quyền'
-                      : 'Chỉ giảng viên mới có quyền đổi engine'
-                  }
-                  onChange={async (e) => {
-                    if (!canSwitchEngine) return;
-                    const next = e.target.value;
-                    if (labMode) {
-                      try {
-                        await apiRequest('/api/lab/engine', {
-                          method: 'POST',
-                          body: { engine: next },
-                          onUnauthorized: handleUnauthorized,
-                        });
-                      } catch (err) {
-                        console.error('Error updating active engine:', err);
-                        return;
-                      }
-                    }
-                    setEngine(next);
-                  }}
-                >
-                  <option value="opa">OPA (Rego)</option>
-                  <option value="cedar">Cedar (Rust / HTTP)</option>
-                  <option value="keycloak">Keycloak (UMA)</option>
-                </select>
-              </div>
-            )}
-
-            <a
-              className="btn btn-outline"
-              href={window.__APP_CONFIG__?.MOODLE_URL || import.meta.env.VITE_MOODLE_URL || 'http://localhost:8081'}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Mở Moodle LMS
-            </a>
-
-            <div className="user-pill">
-              <User size={15} />
-              <span>
-                <strong>{profile?.username || keycloak.tokenParsed?.preferred_username}</strong>
-                {profile?.khoa ? ` · Khoa ${profile.khoa}` : ''}
-              </span>
-            </div>
-
-            <button
-              className="btn btn-outline"
-              onClick={() => keycloak.logout({ redirectUri: window.location.origin })}
-            >
-              <LogOut size={15} /> Đăng xuất
-            </button>
-          </div>
-        </header>
-
-        <main className="content">
-          {activeTab === 'overview' && (
-            <OverviewTab
-              profile={profile}
-              syllabiCount={syllabi.length}
-              coursesCount={courses.length}
-              logs={logs}
-              benchmarks={benchmarks}
+      ) : (
+        <>
+          {activePage === 'dashboard' && (
+            <DashboardView
+              syllabi={syllabi}
               activeEngine={engine}
-              onNavigate={setActiveTab}
+              moodleUrl={moodleUrl}
+              onNavigate={setActivePage}
+              onOpenDetail={openDetail}
             />
           )}
-
-          {activeTab === 'syllabi' && (
-            <ResourcesTab
-              kind="syllabus"
-              title="Đề cương học phần"
-              items={syllabi}
-              catalog={catalog.syllabi || []}
+          {activePage === 'list' && (
+            <SyllabusListView
+              syllabi={syllabi}
+              catalogSyllabi={catalog.syllabi || []}
+              onOpenDetail={openDetail}
+              onEdit={openEdit}
+            />
+          )}
+          {activePage === 'detail' && (
+            <SyllabusDetailView
+              syllabusId={selectedSyllabusId}
               activeEngine={engine}
               onUnauthorized={handleUnauthorized}
-              onActionCompleted={() => loadAllData(engine)}
+              onBack={() => setActivePage('list')}
+              onEdit={openEdit}
             />
           )}
-
-          {activeTab === 'courses' && (
-            <ResourcesTab
-              kind="course"
-              title="Môn học LMS"
-              items={courses}
-              catalog={catalog.courses || []}
+          {activePage === 'edit' && editingSyllabus && (
+            <SyllabusEditView
+              syllabus={editingSyllabus}
               activeEngine={engine}
               onUnauthorized={handleUnauthorized}
-              onActionCompleted={() => loadAllData(engine)}
+              onCancel={() => openDetail(editingSyllabus.id)}
+              onSaved={async (id) => {
+                await loadAllData(engine);
+                openDetail(id);
+              }}
             />
           )}
-
-          {activeTab === 'logs' && (
-            <LogsTab
-              logs={logs}
-              onRefresh={() => loadAllData(engine)}
-            />
-          )}
-
-          {activeTab === 'benchmark' && (
-            <BenchmarkTab
-              benchmarks={benchmarks}
-              onRefresh={() => loadAllData(engine)}
-            />
-          )}
-
-          {activeTab === 'lab' && labMode && (
-            <LabAdminTab
-              onUnauthorized={handleUnauthorized}
-              onActionCompleted={() => loadAllData(engine)}
-            />
-          )}
-        </main>
-      </div>
-    </div>
+        </>
+      )}
+    </AppShell>
   );
 }

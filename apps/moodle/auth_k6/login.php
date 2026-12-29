@@ -17,6 +17,7 @@ redirect(new moodle_url(getenv('K6_ISSUER') . '/protocol/openid-connect/auth', [
     'scope' => 'openid profile email',
     'response_type' => 'code',
     'response_mode' => 'form_post',
+    'prompt' => 'login',
     'state' => $state,
     'nonce' => $nonce,
     'code_challenge_method' => 'S256',

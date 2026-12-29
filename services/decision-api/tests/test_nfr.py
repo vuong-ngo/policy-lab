@@ -111,12 +111,12 @@ def test_nfr01_no_real_school_urls_or_moodle_accounts():
 
 def test_cedar_dynamic_entities_builder():
     """
-    Kiểm tra EngineCedar.build_entities sinh JSON hợp lệ từ facts.
+    Kiểm tra EngineCedar.build_entities sinh danh sách entities hợp lệ từ facts.
     """
     data = _load_data_json()
     facts = _facts_from_seed(data, "sv_01", "course", "LMS-ATTT01")
-    entities_json = EngineCedar.build_entities("sv_01", "course", "LMS-ATTT01", facts)
-    entities = json.loads(entities_json)
+    entities = EngineCedar.build_entities("sv_01", "course", "LMS-ATTT01", facts)
+    assert isinstance(entities, list)
     uids = {(e["uid"]["type"], e["uid"]["id"]) for e in entities}
     assert ("User", "sv_01") in uids
     assert ("User", "gv_cntt_01") in uids

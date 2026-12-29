@@ -24,14 +24,15 @@ policy-lab/
 │   └── moodle/                      LMS sample app (guide, build, source, tests)
 │
 ├── services/                        Runtime services, Docker builds, and adapters
-│   ├── decision-api/                Shared HTTP API service
+│   ├── decision-api/                Shared HTTP API service (requirements.txt + requirements-verification.txt)
 │   │   ├── app/                     API application source code
-│   │   │   └── engines/             Per-engine protocol adapters
+│   │   │   └── engines/             Per-engine protocol adapters (OPA, Cedar HTTP, Keycloak UMA)
 │   │   └── tests/                   API unit tests
 │   ├── opa/                         OPA configuration guide
 │   ├── cedar/                       Cedar HTTP evaluator service, build, and tests
-│   ├── keycloak/                    Keycloak synchronization script
-│   └── postgres/                    Schema, seed and migrations
+│   ├── keycloak/                    Keycloak synchronization script and custom k6-portal login theme
+│   ├── postgres/                    Schema, seed, Grafana read-only role script and migrations
+│   └── grafana/                     Grafana guide, datasource and dashboard provisioning
 │
 ├── policies/                        Policy definitions separated from deployment config
 │   ├── opa/                         Rego policy files and native policy tests
@@ -56,7 +57,7 @@ policy-lab/
 │   └── reference/                   Archived DACN files
 │
 └── .github/
-    └── workflows/                   Reserved for automated CI checks
+    └── workflows/                   Automated CI/CD workflows (ci-test.yml, cd-release.yml)
 ```
 
 ## How to use each directory
@@ -70,7 +71,7 @@ policy-lab/
 | `tools/` | Verification & measurement scripts | Automated runners, benchmarking scripts, and static validation helpers |
 | `evidence/` | Reviewable results | Clean, reviewed test outputs, comparison tables, and performance reports |
 | `docs/` | Documentation | Guides, architecture notes, configuration steps, workflow rules, and task drafts |
-| `.github/workflows/` | CI automation | Automated check/test workflows (added once executable tests exist) |
+| `.github/workflows/` | CI/CD automation | Automated check/test (`ci-test.yml`) and release (`cd-release.yml`) workflows |
 
 ## Where to put new files
 

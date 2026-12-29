@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Policy Lab
+    orgId: 1
+    folder: Policy Lab
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /etc/grafana/provisioning/dashboards

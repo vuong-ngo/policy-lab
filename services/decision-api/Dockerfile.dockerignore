@@ -4,6 +4,7 @@
 !services/decision-api/app/**/*.py
 !services/decision-api/tests/*.py
 !services/decision-api/requirements.txt
+!services/decision-api/requirements-verification.txt
 !services/keycloak/*.py
 !services/postgres/*.sql
 !services/postgres/**/*.sql

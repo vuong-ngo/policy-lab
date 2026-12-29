@@ -12,7 +12,7 @@ from app.decision_core import decision_core
 from app.errors import EngineUnavailableError
 from app.models import AuthenticatedDecisionRequest, DecisionRequest, DecisionResponse
 from app.pep import ForbiddenDecisionError, resolve_engine
-from app.routers import bench, courses, lab, logs, me, syllabi
+from app.routers import courses, lab, me, syllabi
 
 
 @asynccontextmanager
@@ -92,7 +92,9 @@ def health_check():
 def authorize(req: DecisionRequest):
     """
     Endpoint IF-01 dùng cho bộ chạy ca (run_cases.py) và benchmark (benchmark.py).
+    Chỉ mở khi LAB_MODE=true; ngoài chế độ lab trả 404.
     """
+    lab._require_lab_mode()
     try:
         result = decision_core.decide(
             subject=req.subject,
@@ -172,6 +174,4 @@ def authorize_with_jwt(
 app.include_router(me.router)
 app.include_router(syllabi.router)
 app.include_router(courses.router)
-app.include_router(logs.router)
-app.include_router(bench.router)
 app.include_router(lab.router)
