@@ -2,7 +2,7 @@
 
 [Project home](../../README.md) · [Configuration](../../docs/configuration.md) · [Verification](../../tools/README.md)
 
-`make integration`, `make ctdt`, `make moodle`, and `make apps` start Grafana at `http://localhost:3000` (configured via `GRAFANA_PORT` in [`.env.example`](../../.env.example)). Sign in with username `admin` and the `GRAFANA_ADMIN_PASSWORD` value from your local `.env`.
+`make integration`, `make ctdt`, `make moodle`, and `make apps` start Grafana at `http://localhost:3000` (configured via `GRAFANA_PORT` in [`.env.example`](../../.env.example)). Sign in with `GRAFANA_ADMIN_USER` (default `admin`) and the `GRAFANA_ADMIN_PASSWORD` value from your local `.env`.
 
 Grafana queries PostgreSQL through the read-only role `grafana_ro` (`GRAFANA_DB_PASSWORD`), created by [`03-grafana-ro.sh`](../postgres/03-grafana-ro.sh) with `SELECT` access on `decision_log` and `benchmark_run`.
 
@@ -21,10 +21,10 @@ Provisioning files under [`provisioning/dashboards/`](provisioning/dashboards/) 
 
 ## Upgrading an existing `.env` and PostgreSQL volume
 
-`make init` preserves an existing `.env`, and PostgreSQL only runs `/docker-entrypoint-initdb.d/` scripts on a new volume. If your machine already had `.env` and `postgres-data` before Grafana was added:
+`make init` preserves existing passwords in `.env` and automatically backfills any missing Grafana keys (`GRAFANA_PORT`, `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`, `GRAFANA_DB_PASSWORD`). Because PostgreSQL only runs `/docker-entrypoint-initdb.d/` scripts on a new volume, if your machine already had `postgres-data` before Grafana was added:
 
-1. Add `GRAFANA_ADMIN_PASSWORD`, `GRAFANA_DB_PASSWORD`, and (optionally) `GRAFANA_PORT=3000` to `.env` using random hexadecimal secrets (for example, `openssl rand -hex 16`).
-2. Recreate the `postgres` container with `docker compose ... up -d` (**do not** use `docker compose restart`, because `restart` does not apply updated `.env` variables or new volume mounts), run the idempotent read-only role script, and start Grafana:
+1. Run `make init` to backfill the missing Grafana keys into `.env`.
+2. Recreate the `postgres` container with `docker compose ... up -d` (**do not** use `docker compose restart`, because `restart` does not apply updated `.env` variables or new volume mounts), run `make migrate` (or `03-grafana-ro.sh`), and start Grafana:
 
 ```bash
 docker compose --profile integration up -d postgres
