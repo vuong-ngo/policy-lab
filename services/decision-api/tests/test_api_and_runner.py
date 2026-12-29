@@ -155,3 +155,190 @@ def test_lab_engine_switch_blocks_student_and_allows_lecturer(monkeypatch):
         assert allowed_gv.json() == {"engine": "opa"}
     finally:
         app.dependency_overrides.clear()
+
+
+def test_authorize_blocked_when_lab_mode_false_but_api_authorize_unchanged(monkeypatch):
+    """Audit #1: POST /authorize trả 404 khi LAB_MODE=false, hoạt động bình thường khi LAB_MODE=true; /api/authorize không đổi."""
+    from app.auth import AuthContext, get_current_user
+    from app.decision_core import decision_core
+
+    client = TestClient(app)
+    payload = {
+        "subject": "gv_cntt_01",
+        "action": "edit",
+        "resource": {"type": "syllabus", "id": "DC-CNTT-001"},
+        "engine": "opa",
+    }
+    mock_result = {
+        "decision": "allow",
+        "reason": "Hợp lệ / Cho phép truy cập",
+        "engine": "opa",
+        "latency_ms": 1.2,
+        "end_to_end_ms": 2.3,
+    }
+
+    monkeypatch.setenv("LAB_MODE", "false")
+    resp_off = client.post("/authorize", json=payload)
+    assert resp_off.status_code == 404
+
+    # /api/authorize (Moodle PEP) vẫn hoạt động khi LAB_MODE=false
+    user = AuthContext(subject="gv_cntt_01", roles=["giang_vien"], khoa="CNTT", token="t")
+    app.dependency_overrides[get_current_user] = lambda: user
+    try:
+        with (
+            patch.object(decision_core, "decide", return_value=mock_result),
+            patch.object(decision_core.audit_logger, "log"),
+        ):
+            resp_moodle = client.post(
+                "/api/authorize",
+                json={"action": "view", "resource": {"type": "course", "id": "LMS-ATTT01"}, "engine": "opa"},
+            )
+        assert resp_moodle.status_code == 200
+        assert resp_moodle.json()["decision"] == "allow"
+    finally:
+        app.dependency_overrides.clear()
+
+    # Khi LAB_MODE=true thì /authorize chạy bình thường như cũ
+    monkeypatch.setenv("LAB_MODE", "true")
+    with patch.object(decision_core, "decide", return_value=mock_result):
+        resp_on = client.post("/authorize", json=payload)
+    assert resp_on.status_code == 200
+    assert resp_on.json()["decision"] == "allow"
+
+
+def test_get_course_can_edit_uses_decision_core():
+    """Audit #2: GET /api/courses/{id} tính can_edit qua decision_core thay vì query trực tiếp course_instructor."""
+    from app.auth import AuthContext, get_current_user
+    from app.decision_core import decision_core
+
+    user = AuthContext(subject="gv_cntt_01", roles=["giang_vien"], khoa="CNTT", token="tok")
+    app.dependency_overrides[get_current_user] = lambda: user
+    client = TestClient(app)
+
+    view_dec = {
+        "decision": "allow",
+        "reason": "Hợp lệ",
+        "engine": "keycloak",
+        "latency_ms": 3.0,
+        "end_to_end_ms": 4.0,
+    }
+    edit_dec = {
+        "decision": "deny",
+        "reason": "Không thuộc danh sách giảng viên phụ trách khóa học",
+        "engine": "keycloak",
+        "latency_ms": 2.0,
+        "end_to_end_ms": 3.0,
+    }
+    course_row = {
+        "id": "LMS-ATTT01",
+        "ten": "An toàn thông tin",
+        "noi_dung": "Nội dung",
+        "updated_by": None,
+        "updated_at": None,
+    }
+
+    try:
+        with (
+            patch("app.routers.courses.enforce_resource_access", return_value=view_dec),
+            patch("app.routers.courses.db.fetch_one", return_value=course_row),
+            patch("app.routers.courses.log_allowed_request", return_value=5.0),
+            patch.object(decision_core, "decide", return_value=edit_dec) as mock_decide,
+        ):
+            resp = client.get("/api/courses/LMS-ATTT01", headers={"X-Auth-Engine": "keycloak"})
+
+        assert resp.status_code == 200
+        assert resp.json()["can_edit"] is False
+        mock_decide.assert_called_once_with(
+            subject="gv_cntt_01",
+            action="edit",
+            resource_type="course",
+            resource_id="LMS-ATTT01",
+            engine="keycloak",
+            bearer_token="tok",
+            source="app",
+            purpose="list_filter",
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_get_me_returns_active_runtime_engine(monkeypatch):
+    """Audit #3: GET /api/me trả default_engine phản ánh engine đang hoạt động ở runtime."""
+    from app.auth import AuthContext, get_current_user
+    from app.pep import get_active_engine, set_active_engine
+
+    monkeypatch.setenv("AUTH_ENGINE", "opa")
+    prev_engine = get_active_engine()
+    set_active_engine("cedar")
+
+    user = AuthContext(subject="gv_cntt_01", roles=["giang_vien"], khoa="CNTT", token="tok")
+    app.dependency_overrides[get_current_user] = lambda: user
+    client = TestClient(app)
+
+    try:
+        with (
+            patch(
+                "app.routers.me.db.fetch_one",
+                return_value={
+                    "username": "gv_cntt_01",
+                    "ho_ten": "Giảng viên CNTT 01",
+                    "role": "giang_vien",
+                    "khoa_ma": "CNTT",
+                    "khoa_ten": "Khoa CNTT",
+                },
+            ),
+            patch("app.routers.me.db.fetch_all", return_value=[]),
+        ):
+            resp = client.get("/api/me")
+
+        assert resp.status_code == 200
+        assert resp.json()["default_engine"] == "cedar"
+    finally:
+        set_active_engine(prev_engine)
+        app.dependency_overrides.clear()
+
+
+def test_keycloak_admin_auth_refreshes_on_401_and_retries_timeout():
+    """Audit #9: _KeycloakAdminAuth tự làm mới token khi gặp 401 và thử lại 3 lần khi gặp timeout."""
+    from services.keycloak.sync_keycloak import _KeycloakAdminAuth
+
+    # 1) Tự làm mới token khi gặp 401
+    auth = _KeycloakAdminAuth("http://mock-kc:8080", "admin", "secret")
+    tokens = iter(["tok-1", "tok-2"])
+    seen_auth_headers = []
+
+    def api_handler(request: httpx.Request) -> httpx.Response:
+        seen_auth_headers.append(request.headers.get("Authorization"))
+        if len(seen_auth_headers) == 1:
+            return httpx.Response(401, json={"error": "invalid_token"})
+        return httpx.Response(200, json={"ok": True})
+
+    with patch.object(auth, "_fetch_token", side_effect=lambda: next(tokens)):
+        with httpx.Client(transport=httpx.MockTransport(api_handler), auth=auth) as client:
+            resp = client.get("http://mock-kc:8080/admin/realms/k6-lab/clients")
+
+    assert resp.status_code == 200
+    assert seen_auth_headers == ["Bearer tok-1", "Bearer tok-2"]
+
+    # 2) Thử lại 3 lần khi gặp timeout lúc xin token
+    attempts = {"count": 0}
+
+    def flaky_token_handler(request: httpx.Request) -> httpx.Response:
+        attempts["count"] += 1
+        if attempts["count"] < 3:
+            raise httpx.ReadTimeout("timed out", request=request)
+        return httpx.Response(200, json={"access_token": "tok-fresh"})
+
+    real_client_cls = httpx.Client
+    with (
+        patch("services.keycloak.sync_keycloak.time.sleep") as mock_sleep,
+        patch(
+            "services.keycloak.sync_keycloak.httpx.Client",
+            side_effect=lambda *a, **kw: real_client_cls(transport=httpx.MockTransport(flaky_token_handler)),
+        ),
+    ):
+        tok = auth._fetch_token()
+
+    assert tok == "tok-fresh"
+    assert attempts["count"] == 3
+    assert mock_sleep.call_count == 2

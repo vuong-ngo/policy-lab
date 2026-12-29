@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from app import db
 from app.auth import AuthContext, get_current_user
 from app.decision_core import VALID_ENGINES
+from app.pep import get_active_engine
 
 router = APIRouter(prefix="/api", tags=["Profile"])
 
@@ -25,7 +26,7 @@ def get_me(user: AuthContext = Depends(get_current_user)):
     )
 
     lab_mode = os.getenv("LAB_MODE", "true").strip().lower() == "true"
-    default_engine = os.getenv("AUTH_ENGINE", "opa").strip().lower()
+    default_engine = get_active_engine()
 
     return {
         "username": user.subject,

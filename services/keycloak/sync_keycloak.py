@@ -51,20 +51,6 @@ class _KeycloakAdminAuth(httpx.Auth):
             yield request
 
 
-def _get_admin_token(client: httpx.Client, base_url: str, admin_user: str, admin_pass: str) -> str:
-    resp = client.post(
-        f"{base_url}/realms/master/protocol/openid-connect/token",
-        data={
-            "grant_type": "password",
-            "client_id": "admin-cli",
-            "username": admin_user,
-            "password": admin_pass,
-        },
-    )
-    resp.raise_for_status()
-    return resp.json()["access_token"]
-
-
 def _get_client_uuid(client: httpx.Client, api_base: str, headers: Dict[str, str], client_id: str) -> str:
     resp = client.get(f"{api_base}/clients", headers=headers, params={"clientId": client_id})
     resp.raise_for_status()
