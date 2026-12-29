@@ -64,8 +64,8 @@ class AuditLogger:
         except Exception as e:
             logger.warning("[AuditLogger] DB write failed: %s", e)
 
-        # 2. Ghi JSONL làm bằng chứng FR-07 (tách list_filter và shadow để không lẫn bằng chứng)
-        if purpose in ("list_filter", "shadow"):
+        # 2. Ghi JSONL làm bằng chứng FR-07 (tách list_filter để không lẫn bằng chứng)
+        if purpose == "list_filter":
             return
 
         entry = {

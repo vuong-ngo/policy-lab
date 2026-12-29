@@ -1,4 +1,3 @@
-import os
 import time
 from typing import Any, Dict, Optional
 
@@ -102,41 +101,6 @@ class DecisionCore:
             decision=decision,
             facts=facts,
         )
-
-        # Chế độ bóng (SHADOW_ENGINES): chạy thêm engine khác chỉ để ghi đối chiếu
-        shadow_raw = os.getenv("SHADOW_ENGINES", "").strip()
-        if shadow_raw and purpose != "list_filter":
-            for shadow_eng in [s.strip() for s in shadow_raw.split(",") if s.strip()]:
-                if shadow_eng in VALID_ENGINES and shadow_eng != engine:
-                    try:
-                        s_dec, s_lat = self._run_engine(
-                            engine=shadow_eng,
-                            subject=subject,
-                            action=action,
-                            resource_type=resource_type,
-                            resource_id=resource_id,
-                            facts=facts,
-                            bearer_token=bearer_token,
-                        )
-                        s_reason = self.reason_helper.evaluate_reason(
-                            subject, action, resource_type, resource_id, s_dec, facts=facts
-                        )
-                        self.audit_logger.log(
-                            subject=subject,
-                            action=action,
-                            resource_type=resource_type,
-                            resource_id=resource_id,
-                            decision=s_dec,
-                            reason=s_reason,
-                            engine=shadow_eng,
-                            latency_ms=s_lat,
-                            end_to_end_ms=None,
-                            request_total_ms=None,
-                            source=source,
-                            purpose="shadow",
-                        )
-                    except Exception as ex:
-                        print(f"[ShadowEngine:{shadow_eng}] Warning: {ex}")
 
         if log_immediately:
             self.audit_logger.log(

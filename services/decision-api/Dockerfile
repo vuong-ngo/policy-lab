@@ -7,6 +7,8 @@ COPY services/decision-api/app/ services/decision-api/app/
 COPY services/keycloak/ services/keycloak/
 
 FROM base AS verification
+COPY services/decision-api/requirements-verification.txt ./
+RUN pip install --no-cache-dir -r requirements-verification.txt
 COPY pytest.ini ./
 COPY services/decision-api/tests/ services/decision-api/tests/
 COPY services/postgres/ services/postgres/
