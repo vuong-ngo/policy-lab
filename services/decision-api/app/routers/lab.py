@@ -2,15 +2,18 @@ import os
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from app import db
 from app.auth import AuthContext, get_current_user
+from app.decision_core import VALID_ENGINES
 from app.models import EnrollmentUpdateRequest
 from app.pep import get_active_engine, set_active_engine
 from services.keycloak.sync_keycloak import sync_db_to_keycloak
 
 router = APIRouter(prefix="/api/lab", tags=["Lab Tools"])
+control_router = APIRouter(prefix="/lab", tags=["Lab Control"])
 
 
 def _require_lab_mode():
@@ -148,3 +151,126 @@ def upsert_enrollment(
         "keycloak_sync": sync_result,
         "keycloak_sync_warning": sync_warning,
     }
+
+
+_LAB_CONTROL_HTML = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Policy Lab — Authorization Engine Control</title>
+  <style>
+    :root { --primary: #457A4C; --mid: #64B37C; --mint: #DCEFC4; --bg: #F5F7F5; --text: #1F2A22; --sub: #546357; --border: #D9E4DB; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 760px; margin: 40px auto; padding: 0 20px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 20px; }
+    h1 { margin: 0 0 6px; font-size: 22px; color: var(--primary); }
+    p.sub { margin: 0 0 20px; color: var(--sub); font-size: 14px; line-height: 1.5; }
+    .status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--mint); color: var(--primary); font-weight: 700; font-size: 13.5px; margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    button.eng { text-align: left; padding: 16px; border-radius: 10px; border: 2px solid var(--border); background: #fff; cursor: pointer; transition: all 0.15s ease; }
+    button.eng:hover { border-color: var(--mid); }
+    button.eng.active { border-color: var(--primary); background: #F1F8F2; }
+    button.eng .name { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    button.eng .desc { font-size: 12.5px; color: var(--sub); line-height: 1.4; }
+    .msg { margin-top: 16px; font-size: 13.5px; min-height: 20px; color: var(--primary); font-weight: 600; }
+    .msg.err { color: #C0392B; }
+    .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    a.link { display: block; text-decoration: none; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border); color: var(--primary); font-weight: 600; font-size: 13.5px; background: #FAFCFA; text-align: center; }
+    a.link:hover { background: var(--mint); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Policy Lab &mdash; Authorization Engine Control</h1>
+      <p class="sub">
+        Select the active Policy Decision Point (PDP) for the entire lab.
+        Both <strong>CTDT</strong> and <strong>Moodle LMS</strong> remain independent applications and query Decision API using the engine selected here.
+      </p>
+      <div class="status">Active Engine: <span id="active-label">loading...</span></div>
+      <div class="grid">
+        <button class="eng" data-engine="opa" onclick="switchEngine('opa')">
+          <div class="name">OPA (Rego)</div>
+          <div class="desc">Declarative Rego v1 policy engine receiving dynamic facts from PostgreSQL.</div>
+        </button>
+        <button class="eng" data-engine="cedar" onclick="switchEngine('cedar')">
+          <div class="name">Cedar (Rust HTTP)</div>
+          <div class="desc">Schema-validated cedar-policy v4 microservice running on Rust/Axum.</div>
+        </button>
+        <button class="eng" data-engine="keycloak" onclick="switchEngine('keycloak')">
+          <div class="name">Keycloak (UMA 2.0)</div>
+          <div class="desc">Keycloak Authorization Services evaluating synced UMA permissions.</div>
+        </button>
+      </div>
+      <div id="msg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h1 style="font-size:17px;margin-bottom:14px;">Lab Services</h1>
+      <div class="links">
+        <a class="link" href="http://localhost:8082" target="_blank" rel="noreferrer">CTDT Web (:8082)</a>
+        <a class="link" href="http://localhost:8081" target="_blank" rel="noreferrer">Moodle LMS (:8081)</a>
+        <a class="link" href="http://localhost:3000" target="_blank" rel="noreferrer">Grafana (:3000)</a>
+        <a class="link" href="http://localhost:8080" target="_blank" rel="noreferrer">Keycloak (:8080)</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    function renderActive(eng) {
+      document.getElementById('active-label').textContent = eng.toUpperCase();
+      document.querySelectorAll('button.eng').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.engine === eng);
+      });
+    }
+    async function loadStatus() {
+      const resp = await fetch('/lab/status');
+      const data = await resp.json();
+      renderActive(data.engine);
+    }
+    async function switchEngine(next) {
+      const msgEl = document.getElementById('msg');
+      msgEl.className = 'msg';
+      msgEl.textContent = 'Switching engine...';
+      try {
+        const resp = await fetch('/lab/engine', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ engine: next }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Failed to switch engine');
+        renderActive(data.engine);
+        msgEl.textContent = 'Switched active engine to ' + data.engine.toUpperCase() + ' (applies to CTDT and Moodle).';
+      } catch (err) {
+        msgEl.className = 'msg err';
+        msgEl.textContent = err.message;
+      }
+    }
+    loadStatus();
+  </script>
+</body>
+</html>
+"""
+
+
+@control_router.get("", response_class=HTMLResponse)
+def lab_control_page():
+    _require_lab_mode()
+    return HTMLResponse(content=_LAB_CONTROL_HTML)
+
+
+@control_router.get("/status")
+def lab_control_status():
+    _require_lab_mode()
+    return {"engine": get_active_engine(), "engines": list(VALID_ENGINES)}
+
+
+@control_router.post("/engine")
+def lab_control_set_engine(body: EngineSwitchRequest):
+    _require_lab_mode()
+    try:
+        return {"engine": set_active_engine(body.engine)}
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))

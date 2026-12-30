@@ -30,7 +30,6 @@ export default function SyllabusDetailView({
     setErrorMsg('');
     try {
       const detail = await apiRequest(`/api/syllabi/${encodeURIComponent(syllabusId)}`, {
-        engine: activeEngine,
         onUnauthorized,
       });
       setSyllabus(detail);

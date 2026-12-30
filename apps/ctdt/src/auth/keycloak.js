@@ -25,7 +25,8 @@ export function initKeycloak() {
     initPromise = keycloak.init({
       onLoad: 'check-sso',
       pkceMethod: 'S256',
-      checkLoginIframe: false,
+      checkLoginIframe: true,
+      checkLoginIframeInterval: 3,
     });
   }
   return initPromise;

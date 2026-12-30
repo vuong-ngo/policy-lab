@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Select, Tooltip } from 'antd';
+import { Modal, Tooltip } from 'antd';
 import {
   BookOpen,
   Building2,
@@ -9,14 +9,11 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
-import { AUTH_ENGINES, THEME, getRoleLabel } from '../theme';
+import { THEME, getRoleLabel } from '../theme';
 
 export default function AppShell({
   sidebarCollapsed,
   onToggleSidebar,
-  labMode,
-  engine,
-  onEngineChange,
   displayName,
   username,
   avatarLetter,
@@ -80,20 +77,6 @@ export default function AppShell({
             Syllabus Management (CTDT)
           </span>
         </div>
-
-        {labMode && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 13.5, color: THEME.textSub, fontWeight: 500 }}>
-              Authorization Engine:
-            </span>
-            <Select
-              value={engine}
-              onChange={onEngineChange}
-              style={{ width: 220, maxWidth: '100%' }}
-              options={AUTH_ENGINES}
-            />
-          </div>
-        )}
       </header>
 
       <div style={{ display: 'flex', flex: 1, minWidth: 0, width: '100%' }}>
