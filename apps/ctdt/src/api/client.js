@@ -8,6 +8,21 @@ export class ApiError extends Error {
   }
 }
 
+function extractErrorMessage(data, fallback) {
+  if (data && typeof data === 'object') {
+    if (typeof data.reason === 'string' && data.reason.trim()) return data.reason;
+    if (typeof data.detail === 'string' && data.detail.trim()) return data.detail;
+    if (data.detail && typeof data.detail === 'object' && !Array.isArray(data.detail)) {
+      if (typeof data.detail.detail === 'string' && data.detail.detail.trim()) return data.detail.detail;
+      if (typeof data.detail.reason === 'string' && data.detail.reason.trim()) return data.detail.reason;
+      if (typeof data.detail.reason_code === 'string' && data.detail.reason_code.trim()) {
+        return data.detail.reason_code;
+      }
+    }
+  }
+  return fallback;
+}
+
 export async function apiRequest(path, { method = 'GET', body = null, engine = null, headers = {}, onUnauthorized = null } = {}) {
   if (keycloak.authenticated) {
     try {
@@ -52,16 +67,16 @@ export async function apiRequest(path, { method = 'GET', body = null, engine = n
 
   if (resp.status === 401) {
     if (onUnauthorized) onUnauthorized();
-    throw new ApiError(401, data?.detail || 'Unauthenticated or invalid token (401).', data);
+    throw new ApiError(401, extractErrorMessage(data, 'Unauthenticated or invalid token (401).'), data);
   }
 
   if (resp.status === 403) {
-    const reason = data?.reason || data?.detail || 'Access denied (403).';
+    const reason = extractErrorMessage(data, 'Access denied (403).');
     throw new ApiError(403, reason, data);
   }
 
   if (!resp.ok) {
-    throw new ApiError(resp.status, data?.detail || `System error (${resp.status}).`, data);
+    throw new ApiError(resp.status, extractErrorMessage(data, `System error (${resp.status}).`), data);
   }
 
   return data;

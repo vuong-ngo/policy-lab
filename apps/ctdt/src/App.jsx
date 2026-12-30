@@ -188,6 +188,13 @@ export default function App() {
     setActivePage('edit');
   };
 
+  const handleSelectPage = (page) => {
+    setActivePage(page);
+    if (page === 'dashboard' || page === 'list') {
+      loadAllData();
+    }
+  };
+
   return (
     <AppShell
       sidebarCollapsed={sidebarCollapsed}
@@ -198,7 +205,7 @@ export default function App() {
       profile={profile}
       menuItems={menuItems}
       activePage={activePage}
-      onSelectPage={setActivePage}
+      onSelectPage={handleSelectPage}
       pageMeta={pageMeta[activePage]}
       onSignOut={() => keycloak.logout({ redirectUri: window.location.origin })}
     >
@@ -245,8 +252,9 @@ export default function App() {
             <SyllabusDetailView
               syllabusId={selectedSyllabusId}
               activeEngine={engine}
+              onEngineUpdate={setEngine}
               onUnauthorized={handleUnauthorized}
-              onBack={() => setActivePage('list')}
+              onBack={() => handleSelectPage('list')}
               onEdit={openEdit}
             />
           )}
