@@ -114,8 +114,8 @@ apps: ctdt
 	$(start_moodle)
 
 down:
-	@if test -f apps/ctdt/.env && test -f .runtime/ctdt.env; then bash tools/ctdt.sh down; fi
-	@if test -f apps/moodle/.env && test -f .runtime/moodle.env; then bash tools/moodle.sh down; fi
+	bash tools/ctdt.sh down
+	bash tools/moodle.sh down
 	$(COMPOSE) --profile '*' down --remove-orphans
 
 run-cases:

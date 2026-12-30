@@ -67,9 +67,12 @@ jobs:
         if: inputs.verify_moodle == true
         run: |
           make moodle
+          cookie_jar="$(mktemp)"
+          trap 'rm -f "$cookie_jar"' EXIT
           curl --fail --silent --show-error --location --max-redirs 5 \
+            -c "$cookie_jar" -b "$cookie_jar" \
             -o /dev/null -w "Moodle gateway -> HTTP %{http_code}\n" \
-            http://127.0.0.1:8081/
+            http://localhost:8081/
 
       - name: Package evidence bundle and write Job Summary
         run: |
