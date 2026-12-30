@@ -15,17 +15,24 @@ def compose(*args):
 class ComposeTests(unittest.TestCase):
     def test_separate_network_and_public_ports(self):
         main = compose("--env-file", ".env.example", "--profile", "*")
+        ctdt = compose("-p", "policy-lab-ctdt", "--env-file", "apps/ctdt/.env.example",
+                       "-f", "apps/ctdt/docker-compose.yml", "-f", "apps/ctdt/docker-compose.ctdt.yml")
         lms = compose("-p", "policy-lab-moodle", "--env-file", "apps/moodle/.env.example",
-                      "-f", "apps/moodle/docker-compose.yml", "-f", "apps/moodle/docker-compose.dacn.yml")
+                      "-f", "apps/moodle/docker-compose.yml", "-f", "apps/moodle/docker-compose.moodle.yml")
         self.assertEqual(main["name"], "policy-lab")
+        self.assertEqual(ctdt["name"], "policy-lab-ctdt")
+        self.assertEqual(ctdt["networks"]["default"]["name"], main["networks"]["default"]["name"])
+        self.assertTrue(ctdt["networks"]["default"]["external"])
+        self.assertEqual(ctdt["services"]["backend"]["environment"]["K6_API_URL"], "http://decision-api:8000")
         self.assertEqual(lms["networks"]["default"]["name"], main["networks"]["default"]["name"])
         self.assertTrue(lms["networks"]["default"]["external"])
         self.assertEqual(lms["services"]["moodle"]["environment"]["K6_API_URL"], "http://decision-api:8000")
         expected = {"ctdt": "8082", "keycloak": "8080", "opa": "8181", "cedar": "8282",
                     "decision-api": "8000", "gateway": "8081", "grafana": "3000"}
-        services = {**main["services"], **lms["services"]}
+        services = {**main["services"], **ctdt["services"], **lms["services"]}
         ports = {name: str(p["published"]) for name, svc in services.items() for p in svc.get("ports", [])}
         self.assertEqual(ports, expected)
+        self.assertEqual(ctdt["services"]["ctdt"]["ports"][0]["host_ip"], "127.0.0.1")
         self.assertEqual(lms["services"]["gateway"]["ports"][0]["host_ip"], "127.0.0.1")
 
     def test_runner_can_only_read_audit_and_cases(self):
