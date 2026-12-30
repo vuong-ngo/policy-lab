@@ -357,9 +357,24 @@ def test_lab_control_page_and_engine_switch(monkeypatch):
         assert client.post("/lab/engine", json={"engine": "cedar"}).status_code == 404
 
         monkeypatch.setenv("LAB_MODE", "true")
+        monkeypatch.setenv("CTDT_PORT", "18082")
+        monkeypatch.setenv("MOODLE_PORT", "18081")
+        monkeypatch.setenv("GRAFANA_PORT", "13000")
+        monkeypatch.setenv("KEYCLOAK_PORT", "18080")
         page = client.get("/lab")
         assert page.status_code == 200
         assert "Authorization Engine Control" in page.text
+        assert "http://localhost:18082" in page.text
+        assert "http://localhost:18081" in page.text
+        assert "http://localhost:13000" in page.text
+        assert "http://localhost:18080" in page.text
+
+        cross_site = client.post(
+            "/lab/engine",
+            json={"engine": "cedar"},
+            headers={"Sec-Fetch-Site": "cross-site"},
+        )
+        assert cross_site.status_code == 403
 
         switched = client.post("/lab/engine", json={"engine": "cedar"})
         assert switched.status_code == 200
@@ -370,3 +385,62 @@ def test_lab_control_page_and_engine_switch(monkeypatch):
         assert invalid.status_code == 400
     finally:
         set_active_engine(prev_engine)
+
+
+def test_health_reports_active_runtime_engine(monkeypatch):
+    """GET /health reports the live active engine rather than stale AUTH_ENGINE env."""
+    from app.pep import get_active_engine, set_active_engine
+
+    monkeypatch.setenv("AUTH_ENGINE", "opa")
+    prev_engine = get_active_engine()
+    set_active_engine("cedar")
+    try:
+        with patch("app.main.db.fetch_one", return_value={"ok": 1}):
+            resp = TestClient(app).get("/health")
+        assert resp.status_code == 200
+        assert resp.json()["default_engine"] == "cedar"
+    finally:
+        set_active_engine(prev_engine)
+
+
+def test_api_authorize_forwards_purpose_for_list_filter():
+    """POST /api/authorize defaults purpose to 'app' and forwards explicit 'list_filter' to DecisionCore and AuditLogger."""
+    from app.auth import AuthContext, get_current_user
+    from app.decision_core import decision_core
+
+    mock_result = {
+        "decision": "allow",
+        "reason": "Allowed",
+        "engine": "opa",
+        "latency_ms": 1.0,
+        "end_to_end_ms": 1.5,
+    }
+    user = AuthContext(subject="gv_cntt_01", roles=["giang_vien"], khoa="CNTT", token="tok")
+    app.dependency_overrides[get_current_user] = lambda: user
+    client = TestClient(app)
+    try:
+        with (
+            patch.object(decision_core, "decide", return_value=mock_result) as mock_decide,
+            patch.object(decision_core.audit_logger, "log") as mock_log,
+        ):
+            r_default = client.post(
+                "/api/authorize",
+                json={"action": "view", "resource": {"type": "syllabus", "id": "DC-CNTT-001"}},
+            )
+            assert r_default.status_code == 200
+            assert mock_decide.call_args.kwargs["purpose"] == "app"
+            assert mock_log.call_args.kwargs["purpose"] == "app"
+
+            r_filter = client.post(
+                "/api/authorize",
+                json={
+                    "action": "view",
+                    "resource": {"type": "syllabus", "id": "DC-CNTT-001"},
+                    "purpose": "list_filter",
+                },
+            )
+            assert r_filter.status_code == 200
+            assert mock_decide.call_args.kwargs["purpose"] == "list_filter"
+            assert mock_log.call_args.kwargs["purpose"] == "list_filter"
+    finally:
+        app.dependency_overrides.clear()

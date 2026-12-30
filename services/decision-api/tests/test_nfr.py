@@ -95,7 +95,15 @@ def test_nfr01_no_real_school_urls_or_moodle_accounts():
         r"stu\.edu\.vn",
         r"DH52\d{6}",
     ]
-    scan_dirs = ["services/decision-api/app", "apps/ctdt/src", "policies", "services/postgres", "tools/runner", "services/keycloak"]
+    scan_dirs = [
+        "services/decision-api/app",
+        "apps/ctdt/src",
+        "apps/ctdt/backend",
+        "policies",
+        "services/postgres",
+        "tools/runner",
+        "services/keycloak",
+    ]
     for rel_dir in scan_dirs:
         full_dir = os.path.join(ROOT_DIR, rel_dir)
         if not os.path.exists(full_dir):
