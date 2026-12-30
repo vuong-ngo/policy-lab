@@ -7,13 +7,19 @@ if [[ ${1:-} == configure ]]; then
     if [[ ! -f $envfile ]]; then bash "$lab/manage.sh" configure; fi
     exit 0
 fi
+dc=(docker compose -p policy-lab-moodle)
 if [[ ${1:-} == config ]]; then
-    envfile="$lab/.env.example"
+    dc+=(--env-file "$lab/.env.example")
+elif [[ ${1:-} == down || ${1:-} == ps || ${1:-} == logs ]]; then
+    # Fall back to template defaults for down/ps/logs so upgrading an older .env never blocks teardown.
+    dc+=(--env-file "$lab/.env.example")
+    if [[ -f $envfile ]]; then dc+=(--env-file "$envfile"); fi
 elif [[ ! -f $envfile || ! -f $root/.runtime/moodle.env ]]; then
     echo 'Run make moodle or make apps first.' >&2
     exit 1
+else
+    dc+=(--env-file "$envfile")
 fi
-dc=(docker compose -p policy-lab-moodle --env-file "$envfile")
 if [[ -f $root/.runtime/moodle.env ]]; then
     dc+=(--env-file "$root/.runtime/moodle.env")
 fi
