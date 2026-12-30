@@ -32,6 +32,6 @@ case "${1:-}" in
     seed)
         "${dc[@]}" exec -T --user www-data moodle php /opt/lab.php
         exec "${dc[@]}" exec -T --user www-data moodle php /var/www/html/admin/cli/purge_caches.php ;;
-    down|ps|logs) exec "${dc[@]}" "$1" ;;
+    down|ps|logs) exec "${dc[@]}" "$@" ;;
     *) echo 'Usage: bash tools/moodle.sh {configure|config|up|seed|down|ps|logs}' >&2; exit 1 ;;
 esac

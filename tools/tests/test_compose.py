@@ -43,3 +43,10 @@ class ComposeTests(unittest.TestCase):
         self.assertFalse(volumes["/app/evidence"].get("read_only", False))
         self.assertNotIn("/app/data", [m["target"] for m in services["decision-api"]["volumes"]])
         self.assertNotIn("KEYCLOAK_ADMIN_PASSWORD", services["runner"]["environment"])
+
+    def test_app_launchers_syntax_and_flag_forwarding(self):
+        for rel in ("tools/ctdt.sh", "tools/moodle.sh"):
+            script = ROOT / rel
+            subprocess.run(["bash", "-n", str(script)], check=True)
+            content = script.read_text(encoding="utf-8")
+            self.assertIn('down|ps|logs) exec "${dc[@]}" "$@" ;;', content, rel)

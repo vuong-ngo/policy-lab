@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help init config check ci-check lint test test-moodle test-ctdt test-ctdt-api test-api test-cedar up integration ctdt moodle apps down run-cases extended e2e bench migrate sync verify-live clean
+.PHONY: help init config check ci-check lint test test-moodle test-ctdt test-ctdt-api test-api test-cedar up integration ctdt moodle apps down purge clean-purge run-cases extended e2e bench migrate sync verify-live clean
 
 PYTHON ?= python3
 COMPOSE := docker compose
@@ -30,6 +30,7 @@ help:
 	@echo "  moodle         Start integration stack + standalone Moodle stack"
 	@echo "  apps           Start integration stack + both CTDT and Moodle stacks"
 	@echo "  down           Stop core, CTDT, and Moodle stacks (keeps Docker volumes)"
+	@echo "  purge          Stop all 3 stacks and remove Docker volumes (keeps local .env)"
 	@echo ""
 	@echo "Live Stack Operations (requires a running integration stack):"
 	@echo "  migrate        Apply PostgreSQL migrations and Grafana read-only role"
@@ -42,6 +43,7 @@ help:
 	@echo ""
 	@echo "Maintenance:"
 	@echo "  clean          Remove __pycache__ directories under apps/, services/, tools/"
+	@echo "  clean-purge    Full reset: purge volumes + clean caches + remove local .env/.runtime"
 	@echo ""
 	@echo "Default Local URLs:"
 	@echo "  Lab Control: http://localhost:8000/lab   Grafana:  http://localhost:3000"
@@ -114,9 +116,17 @@ apps: ctdt
 	$(start_moodle)
 
 down:
-	@if test -f apps/ctdt/.env && test -f .runtime/ctdt.env; then bash tools/ctdt.sh down; fi
-	@if test -f apps/moodle/.env && test -f .runtime/moodle.env; then bash tools/moodle.sh down; fi
+	bash tools/ctdt.sh down
+	bash tools/moodle.sh down
 	$(COMPOSE) --profile '*' down --remove-orphans
+
+purge:
+	bash tools/ctdt.sh down -v
+	bash tools/moodle.sh down -v
+	$(COMPOSE) --profile '*' down -v --remove-orphans
+
+clean-purge: purge clean
+	rm -rf .env .runtime apps/ctdt/.env apps/moodle/.env
 
 run-cases:
 	$(RUNNER) tools.runner.run_cases

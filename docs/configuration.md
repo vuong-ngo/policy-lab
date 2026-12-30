@@ -25,6 +25,8 @@ The Keycloak administrator uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PA
 | `make migrate` | Runs idempotent SQL migrations in `services/postgres/migrations/` and `03-grafana-ro.sh` |
 | `make sync` | Synchronizes PostgreSQL users, syllabi, courses and active enrollments to Keycloak AuthZ |
 | `make down` | Stop core, CTDT and Moodle projects and keep volumes |
+| `make purge` | Stop core, CTDT and Moodle projects and delete Docker volumes (keeps local `.env`) |
+| `make clean-purge` | Full factory reset: stop all stacks, delete Docker volumes, caches, `.runtime/` and local `.env` files |
 
 CTDT (`policy-lab-ctdt`, `bash tools/ctdt.sh ps`) and Moodle (`policy-lab-moodle`, `bash tools/moodle.sh ps`) each run as their own standalone 3-tier Compose project (own PostgreSQL DB, backend, and Nginx gateway) and connect to `policy-lab_default` solely to verify Keycloak OIDC tokens and call `POST http://decision-api:8000/api/authorize`. The Decision API writes to `.runtime/logs/`. The runner reads fixtures and logs and writes reports under `evidence/`.
 
