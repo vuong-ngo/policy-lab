@@ -71,13 +71,19 @@ def check():
     cfg = json.loads(subprocess.check_output(
         ["docker", "compose", "--profile", "*", "config", "--format", "json"], cwd=ROOT))
     services = cfg["services"]
-    assert set(services) == {"postgres", "opa", "keycloak", "cedar", "decision-api", "ctdt", "runner", "grafana"}
+    assert set(services) == {"postgres", "opa", "keycloak", "cedar", "decision-api", "runner", "grafana"}
     assert cfg["name"] == "policy-lab"
     assert {s for s, svc in services.items() if any(
         mount["target"] == "/app/data" for mount in svc.get("volumes", [])
     )} == {"runner"}
     assert services["runner"]["environment"]["API_URL"] == "http://decision-api:8000"
-    for svc in services.values():
+    ctdt_cfg = json.loads(subprocess.check_output(
+        ["docker", "compose", "-p", "policy-lab-ctdt", "--env-file", "apps/ctdt/.env.example",
+         "-f", "apps/ctdt/docker-compose.yml", "-f", "apps/ctdt/docker-compose.ctdt.yml",
+         "config", "--format", "json"], cwd=ROOT))
+    assert ctdt_cfg["name"] == "policy-lab-ctdt"
+    assert set(ctdt_cfg["services"]) == {"db", "backend", "ctdt"}
+    for svc in (*services.values(), *ctdt_cfg["services"].values()):
         for port in svc.get("ports", []):
             assert port["host_ip"] == "127.0.0.1"
         if "build" in svc:

@@ -10,3 +10,4 @@
 !services/postgres/**/*.sql
 !tools/runner/*.py
 !apps/ctdt/src/**
+!apps/ctdt/backend/**/*.py

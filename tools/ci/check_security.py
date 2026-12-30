@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FORBIDDEN_GLOBS = (
     ".env",
     ".env.*",
+    "apps/ctdt/.env",
     "apps/moodle/.env",
     ".runtime/*",
     "*.key",
@@ -25,6 +26,7 @@ FORBIDDEN_GLOBS = (
 )
 ALLOWED_EXCEPTIONS = {
     ".env.example",
+    "apps/ctdt/.env.example",
     "apps/moodle/.env.example",
 }
 NFR01_PATTERNS = (

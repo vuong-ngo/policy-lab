@@ -17,7 +17,7 @@ dc=(docker compose -p policy-lab-moodle --env-file "$envfile")
 if [[ -f $root/.runtime/moodle.env ]]; then
     dc+=(--env-file "$root/.runtime/moodle.env")
 fi
-dc+=(-f "$lab/docker-compose.yml" -f "$lab/docker-compose.dacn.yml")
+dc+=(-f "$lab/docker-compose.yml" -f "$lab/docker-compose.moodle.yml")
 case "${1:-}" in
     config) exec "${dc[@]}" config --quiet ;;
     up)

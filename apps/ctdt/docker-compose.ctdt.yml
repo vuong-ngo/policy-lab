@@ -1,0 +1,25 @@
+# Override để chạy CTDT (cổng 8082) nối chung mạng với stack Policy Lab.
+# Dùng qua: bash tools/ctdt.sh {configure|config|up|test|down|ps|logs}
+services:
+  backend:
+    environment:
+      K6_API_URL: "http://decision-api:8000"
+      K6_ISSUER: "${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}/realms/${KEYCLOAK_REALM:-k6-lab}"
+      K6_BACKCHANNEL: "http://keycloak:8080/realms/${KEYCLOAK_REALM:-k6-lab}"
+      LAB_MODE: "${LAB_MODE:-true}"
+    networks:
+      - backend
+      - default
+
+  ctdt:
+    ports: !override
+      - "127.0.0.1:${LAB_CTDT_PORT:-8082}:80"
+    environment:
+      KEYCLOAK_PUBLIC_URL: "${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}"
+      MOODLE_URL: "${MOODLE_URL:-http://localhost:8081}"
+      LAB_MODE: "${LAB_MODE:-true}"
+
+networks:
+  default:
+    external: true
+    name: policy-lab_default

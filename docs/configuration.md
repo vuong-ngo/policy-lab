@@ -19,14 +19,14 @@ The Keycloak administrator uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PA
 |---|---|
 | `make up` | OPA and Keycloak |
 | `make integration` | Adds PostgreSQL, Cedar, the Decision API and Grafana, then runs `make migrate` and `make sync` |
-| `make ctdt` | Integration stack with CTDT only (runs `make migrate` and `make sync`) |
-| `make moodle` | Integration stack with Moodle only (configure, startup and seed) |
-| `make apps` / `make both` | Integration stack with both CTDT and Moodle |
+| `make ctdt` | Integration stack plus standalone CTDT Compose project (`policy-lab-ctdt`) |
+| `make moodle` | Integration stack plus standalone Moodle Compose project (`policy-lab-moodle`) |
+| `make apps` | Integration stack with both CTDT and Moodle |
 | `make migrate` | Runs idempotent SQL migrations in `services/postgres/migrations/` and `03-grafana-ro.sh` |
 | `make sync` | Synchronizes PostgreSQL users, syllabi, courses and active enrollments to Keycloak AuthZ |
-| `make down` | Stop both projects and keep volumes |
+| `make down` | Stop core, CTDT and Moodle projects and keep volumes |
 
-Moodle uses its own Compose project and connects to `policy-lab_default`. See `bash tools/moodle.sh ps` for status. The Decision API writes to `.runtime/logs/`. The runner reads fixtures and logs and writes reports under `evidence/`.
+CTDT (`policy-lab-ctdt`, `bash tools/ctdt.sh ps`) and Moodle (`policy-lab-moodle`, `bash tools/moodle.sh ps`) each run as their own standalone 3-tier Compose project (own PostgreSQL DB, backend, and Nginx gateway) and connect to `policy-lab_default` solely to verify Keycloak OIDC tokens and call `POST http://decision-api:8000/api/authorize`. The Decision API writes to `.runtime/logs/`. The runner reads fixtures and logs and writes reports under `evidence/`.
 
 ## Addresses
 

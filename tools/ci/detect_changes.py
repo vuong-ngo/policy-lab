@@ -48,7 +48,7 @@ def classify_paths(paths: Iterable[str]) -> Dict[str, bool]:
 
     api = any(p in API_FILES or p.startswith(API_PREFIXES) for p in normalized)
     cedar = any(p.startswith("services/cedar/") for p in normalized)
-    ctdt = any(p.startswith("apps/ctdt/") for p in normalized)
+    ctdt = any(p == "tools/ctdt.sh" or p.startswith("apps/ctdt/") for p in normalized)
     moodle = any(p == "tools/moodle.sh" or p.startswith("apps/moodle/") for p in normalized)
     opa = any(p.startswith("services/opa/") for p in normalized)
     integration = api or cedar or ctdt or opa

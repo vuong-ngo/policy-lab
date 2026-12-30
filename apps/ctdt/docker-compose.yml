@@ -1,0 +1,85 @@
+name: ctdt-lab
+
+x-logging: &rotated_logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    restart: unless-stopped
+    logging: *rotated_logs
+    networks: [backend]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ctdt}
+      POSTGRES_USER: ${POSTGRES_USER:-ctdt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run bash apps/ctdt/manage.sh configure}
+    volumes:
+      - ./config/postgres/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./config/postgres/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ctdt} -d ${POSTGRES_DB:-ctdt}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    image: ${COMPOSE_PROJECT_NAME:-k6-ctdt-lab}-backend:local
+    pull_policy: never
+    restart: unless-stopped
+    logging: *rotated_logs
+    networks: [backend]
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-ctdt}:${POSTGRES_PASSWORD:?Run bash apps/ctdt/manage.sh configure}@db:5432/${POSTGRES_DB:-ctdt}"
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-k6-lab}
+      LAB_MODE: "${LAB_MODE:-true}"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,json; assert json.load(urllib.request.urlopen('http://127.0.0.1:8001/health'))['db']"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  ctdt:
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+    image: ${COMPOSE_PROJECT_NAME:-k6-ctdt-lab}-web:local
+    pull_policy: never
+    restart: unless-stopped
+    logging: *rotated_logs
+    networks: [entry, backend]
+    ports:
+      - "${CTDT_BIND_IP:-127.0.0.1}:${CTDT_PORT:-8082}:80"
+    environment:
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-k6-lab}
+      KEYCLOAK_FE_CLIENT_ID: ${KEYCLOAK_FE_CLIENT_ID:-k6-demo-app}
+      MOODLE_URL: ${MOODLE_URL:-http://localhost:8081}
+      LAB_MODE: "${LAB_MODE:-true}"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/env-config.js >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+# The web gateway is the sole host entry point. Database and backend stay on backend.
+networks:
+  backend:
+    internal: true
+  entry: {}
+
+volumes:
+  pgdata:
