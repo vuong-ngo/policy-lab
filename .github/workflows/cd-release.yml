@@ -92,8 +92,10 @@ jobs:
         if: failure()
         run: |
           mkdir -p /tmp/release-logs
-          docker compose --profile apps ps > /tmp/release-logs/ps.txt || true
-          docker compose --profile apps logs --no-color --tail=200 > /tmp/release-logs/compose.log || true
+          docker compose --profile integration ps > /tmp/release-logs/ps.txt || true
+          bash tools/ctdt.sh ps >> /tmp/release-logs/ps.txt || true
+          docker compose --profile integration logs --no-color --tail=200 > /tmp/release-logs/compose.log || true
+          bash tools/ctdt.sh logs --no-color --tail=200 > /tmp/release-logs/ctdt.log || true
 
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -127,9 +129,13 @@ jobs:
             context: services/cedar
             dockerfile: services/cedar/Dockerfile
             target: ''
+          - service: ctdt-backend
+            context: apps/ctdt
+            dockerfile: apps/ctdt/docker/backend.Dockerfile
+            target: ''
           - service: ctdt
             context: apps/ctdt
-            dockerfile: apps/ctdt/Dockerfile
+            dockerfile: apps/ctdt/docker/app.Dockerfile
             target: ''
     steps:
       - uses: actions/checkout@v4

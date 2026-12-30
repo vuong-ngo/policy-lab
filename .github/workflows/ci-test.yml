@@ -42,13 +42,13 @@ jobs:
             openpolicyagent/opa:1.0.0 \
             check --strict /policies/policy.rego
 
-      - name: Run Decision API pytest suite
+      - name: Run Decision API and CTDT backend pytest suites
         env:
-          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/services/decision-api
+          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/services/decision-api:${{ github.workspace }}/apps/ctdt/backend
           AUDIT_JSONL_PATH: ${{ runner.temp }}/audit.jsonl
         run: |
           pip install -r services/decision-api/requirements.txt -r services/decision-api/requirements-verification.txt
-          pytest -v -p no:cacheprovider services/decision-api/tests
+          pytest -v -p no:cacheprovider services/decision-api/tests apps/ctdt/backend/tests
 
   cedar:
     name: Cedar Rust tests
@@ -157,8 +157,10 @@ jobs:
         if: failure()
         run: |
           mkdir -p /tmp/policy-lab-logs
-          docker compose --profile apps ps > /tmp/policy-lab-logs/ps.txt || true
-          docker compose --profile apps logs --no-color --tail=200 > /tmp/policy-lab-logs/compose.log || true
+          docker compose --profile integration ps > /tmp/policy-lab-logs/ps.txt || true
+          bash tools/ctdt.sh ps >> /tmp/policy-lab-logs/ps.txt || true
+          docker compose --profile integration logs --no-color --tail=200 > /tmp/policy-lab-logs/compose.log || true
+          bash tools/ctdt.sh logs --no-color --tail=200 > /tmp/policy-lab-logs/ctdt.log || true
 
       - uses: actions/upload-artifact@v4
         if: failure()
