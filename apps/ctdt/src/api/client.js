@@ -14,7 +14,7 @@ export async function apiRequest(path, { method = 'GET', body = null, engine = n
       await keycloak.updateToken(30);
     } catch {
       if (onUnauthorized) onUnauthorized();
-      throw new ApiError(401, 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.');
+      throw new ApiError(401, 'Session expired. Please sign in again.');
     }
   }
 
@@ -52,16 +52,16 @@ export async function apiRequest(path, { method = 'GET', body = null, engine = n
 
   if (resp.status === 401) {
     if (onUnauthorized) onUnauthorized();
-    throw new ApiError(401, data?.detail || 'Chưa xác thực hoặc token không hợp lệ (401).', data);
+    throw new ApiError(401, data?.detail || 'Unauthenticated or invalid token (401).', data);
   }
 
   if (resp.status === 403) {
-    const reason = data?.reason || data?.detail || 'Truy cập bị từ chối (403).';
+    const reason = data?.reason || data?.detail || 'Access denied (403).';
     throw new ApiError(403, reason, data);
   }
 
   if (!resp.ok) {
-    throw new ApiError(resp.status, data?.detail || `Lỗi hệ thống (${resp.status}).`, data);
+    throw new ApiError(resp.status, data?.detail || `System error (${resp.status}).`, data);
   }
 
   return data;

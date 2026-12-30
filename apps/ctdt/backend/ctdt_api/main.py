@@ -261,6 +261,7 @@ def list_syllabi(
             resource_type="syllabus",
             resource_id=row["id"],
             engine=engine_override,
+            purpose="list_filter",
         )
         active_engine = view_dec.engine
         if view_dec.decision == "allow":
@@ -270,6 +271,7 @@ def list_syllabi(
                 resource_type="syllabus",
                 resource_id=row["id"],
                 engine=engine_override,
+                purpose="list_filter",
             )
             visible.append(
                 {
@@ -296,6 +298,7 @@ def get_syllabus(
         resource_type="syllabus",
         resource_id=syllabus_id,
         engine=engine_override,
+        purpose="list_filter",
     )
     req_total_ms = round((time.perf_counter() - req_start) * 1000.0, 3)
 
