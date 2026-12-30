@@ -32,11 +32,13 @@ class DecisionApiClient:
         resource_type: str,
         resource_id: str,
         engine: Optional[str] = None,
+        purpose: str = "app",
     ) -> AuthzDecision:
         headers = {"Authorization": f"Bearer {bearer_token}"}
         payload: dict = {
             "action": action,
             "resource": {"type": resource_type, "id": resource_id},
+            "purpose": purpose,
         }
         if engine:
             payload["engine"] = engine

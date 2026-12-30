@@ -1,3 +1,4 @@
+import html
 import os
 from typing import Optional
 
@@ -210,10 +211,10 @@ _LAB_CONTROL_HTML = """<!doctype html>
     <div class="card">
       <h1 style="font-size:17px;margin-bottom:14px;">Lab Services</h1>
       <div class="links">
-        <a class="link" href="http://localhost:8082" target="_blank" rel="noreferrer">CTDT Web (:8082)</a>
-        <a class="link" href="http://localhost:8081" target="_blank" rel="noreferrer">Moodle LMS (:8081)</a>
-        <a class="link" href="http://localhost:3000" target="_blank" rel="noreferrer">Grafana (:3000)</a>
-        <a class="link" href="http://localhost:8080" target="_blank" rel="noreferrer">Keycloak (:8080)</a>
+        <a class="link" href="http://localhost:__CTDT_PORT__" target="_blank" rel="noreferrer">CTDT Web (:__CTDT_PORT__)</a>
+        <a class="link" href="http://localhost:__MOODLE_PORT__" target="_blank" rel="noreferrer">Moodle LMS (:__MOODLE_PORT__)</a>
+        <a class="link" href="http://localhost:__GRAFANA_PORT__" target="_blank" rel="noreferrer">Grafana (:__GRAFANA_PORT__)</a>
+        <a class="link" href="http://localhost:__KEYCLOAK_PORT__" target="_blank" rel="noreferrer">Keycloak (:__KEYCLOAK_PORT__)</a>
       </div>
     </div>
   </div>
@@ -255,10 +256,23 @@ _LAB_CONTROL_HTML = """<!doctype html>
 """
 
 
+def _render_lab_control_html() -> str:
+    ports = {
+        "__CTDT_PORT__": html.escape(os.getenv("CTDT_PORT", "8082").strip() or "8082"),
+        "__MOODLE_PORT__": html.escape(os.getenv("MOODLE_PORT", "8081").strip() or "8081"),
+        "__GRAFANA_PORT__": html.escape(os.getenv("GRAFANA_PORT", "3000").strip() or "3000"),
+        "__KEYCLOAK_PORT__": html.escape(os.getenv("KEYCLOAK_PORT", "8080").strip() or "8080"),
+    }
+    rendered = _LAB_CONTROL_HTML
+    for token, value in ports.items():
+        rendered = rendered.replace(token, value)
+    return rendered
+
+
 @control_router.get("", response_class=HTMLResponse)
 def lab_control_page():
     _require_lab_mode()
-    return HTMLResponse(content=_LAB_CONTROL_HTML)
+    return HTMLResponse(content=_render_lab_control_html())
 
 
 @control_router.get("/status")
@@ -268,8 +282,16 @@ def lab_control_status():
 
 
 @control_router.post("/engine")
-def lab_control_set_engine(body: EngineSwitchRequest):
+def lab_control_set_engine(
+    body: EngineSwitchRequest,
+    sec_fetch_site: Optional[str] = Header(default=None, alias="Sec-Fetch-Site"),
+):
     _require_lab_mode()
+    if sec_fetch_site and sec_fetch_site.strip().lower() == "cross-site":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cross-site requests to /lab/engine are not allowed.",
+        )
     try:
         return {"engine": set_active_engine(body.engine)}
     except ValueError as exc:

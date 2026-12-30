@@ -20,6 +20,10 @@ class AuthenticatedDecisionRequest(BaseModel):
     engine: Optional[Literal["opa", "cedar", "keycloak"]] = Field(
         default=None, description="Engine xử lý phân quyền (mặc định dùng AUTH_ENGINE)"
     )
+    purpose: Literal["app", "list_filter"] = Field(
+        default="app",
+        description="Mục đích kiểm tra quyền ('app' cho truy cập trực tiếp, 'list_filter' cho lọc danh sách/UI)",
+    )
 
 
 class DecisionResponse(BaseModel):

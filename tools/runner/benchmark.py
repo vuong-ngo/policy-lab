@@ -144,6 +144,7 @@ def main():
     table_a = []
     table_b = []
     filter_summary = []
+    missing_engines = []
 
     for e in engines:
         print(f"🚀 Đang đo engine: {e.upper()} ({args.iterations} lần)...")
@@ -187,6 +188,7 @@ def main():
 
         if not lat_a:
             print(f"❌ Không đo được dữ liệu cho engine {e}")
+            missing_engines.append(e)
             continue
 
         p50_a = float(np.percentile(lat_a, 50))
@@ -273,6 +275,10 @@ def main():
             print(f"💾 Đã lưu kết quả đo p95 vào: {out_path}")
         except Exception as e:
             print(f"⚠️ Không thể ghi file {out_path}: {e}")
+
+    if missing_engines:
+        print(f"❌ Benchmark thất bại: không thu được mẫu hợp lệ cho engine: {', '.join(missing_engines)}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

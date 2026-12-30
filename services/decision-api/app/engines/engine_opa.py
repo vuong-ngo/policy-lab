@@ -43,9 +43,12 @@ class EngineOPA:
 
             if resp.status_code >= 500:
                 raise EngineUnavailableError("opa", f"HTTP {resp.status_code}")
-            if resp.status_code == 200 and resp.json().get("result") is True:
-                return "allow", elapsed_ms
-            return "deny", elapsed_ms
+            if resp.status_code != 200:
+                raise EngineUnavailableError("opa", f"unexpected HTTP {resp.status_code}")
+            body = resp.json()
+            if not isinstance(body, dict) or not isinstance(body.get("result"), bool):
+                raise EngineUnavailableError("opa", "invalid response body")
+            return ("allow" if body["result"] else "deny"), elapsed_ms
         except EngineUnavailableError:
             raise
         except Exception as e:

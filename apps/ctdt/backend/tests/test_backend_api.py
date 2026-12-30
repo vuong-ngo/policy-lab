@@ -111,9 +111,10 @@ def test_me_requires_auth_and_returns_profile_and_engine():
 def test_list_syllabi_filters_via_external_pep_and_sets_can_edit():
     rows = [_sample_row("DC-CNTT-001", "CNTT"), _sample_row("DC-TOAN-001", "TOAN")]
 
-    def fake_authorize(*, bearer_token, action, resource_type, resource_id, engine=None):
+    def fake_authorize(*, bearer_token, action, resource_type, resource_id, engine=None, purpose="app"):
         assert bearer_token == "mock-jwt-token"
         assert resource_type == "syllabus"
+        assert purpose == "list_filter"
         if resource_id == "DC-CNTT-001":
             return AuthzDecision("allow", "same department", "cedar", 1.2, 2.5)
         return AuthzDecision("deny", "different department", "cedar", 1.1, 2.1)
@@ -169,7 +170,10 @@ def test_get_syllabus_404_403_and_200_contracts():
                 "ctdt_api.main.db.fetch_one",
                 side_effect=[{"id": "DC-CNTT-001"}, _sample_row("DC-CNTT-001", "CNTT")],
             ),
-            patch("ctdt_api.main.decision_client.authorize", side_effect=[view_ok, edit_no]),
+            patch(
+                "ctdt_api.main.decision_client.authorize",
+                side_effect=[view_ok, edit_no],
+            ) as mock_authz,
         ):
             allowed = client.get("/api/syllabi/DC-CNTT-001")
         assert allowed.status_code == 200
@@ -177,6 +181,8 @@ def test_get_syllabus_404_403_and_200_contracts():
         assert body["id"] == "DC-CNTT-001"
         assert body["can_edit"] is False
         assert body["authz"]["engine"] == "keycloak"
+        assert mock_authz.call_args_list[0].kwargs.get("purpose", "app") == "app"
+        assert mock_authz.call_args_list[1].kwargs["purpose"] == "list_filter"
     finally:
         app.dependency_overrides.clear()
 
@@ -277,27 +283,42 @@ def test_decision_api_client_fail_closed_on_errors():
         api.authorize(bearer_token="tok", action="view", resource_type="syllabus", resource_id="DC-CNTT-001")
     assert exc_bad.value.status_code == 503
 
-    # Valid allow response
-    api.client = httpx.Client(
-        transport=httpx.MockTransport(
-            lambda _req: httpx.Response(
-                200,
-                json={
-                    "decision": "allow",
-                    "reason": "ok",
-                    "engine": "cedar",
-                    "latency_ms": 0.4,
-                    "end_to_end_ms": 1.2,
-                },
-            )
+    # Valid allow response + purpose forwarding
+    captured_payloads = []
+
+    def capture_allow(req: httpx.Request) -> httpx.Response:
+        import json as _json
+
+        captured_payloads.append(_json.loads(req.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "decision": "allow",
+                "reason": "ok",
+                "engine": "cedar",
+                "latency_ms": 0.4,
+                "end_to_end_ms": 1.2,
+            },
         )
-    )
+
+    api.client = httpx.Client(transport=httpx.MockTransport(capture_allow))
     dec = api.authorize(
-        bearer_token="tok", action="view", resource_type="syllabus", resource_id="DC-CNTT-001"
+        bearer_token="tok",
+        action="view",
+        resource_type="syllabus",
+        resource_id="DC-CNTT-001",
+        purpose="list_filter",
     )
     assert dec.decision == "allow"
     assert dec.engine == "cedar"
     assert dec.latency_ms == 0.4
+    assert captured_payloads == [
+        {
+            "action": "view",
+            "resource": {"type": "syllabus", "id": "DC-CNTT-001"},
+            "purpose": "list_filter",
+        }
+    ]
 
 
 def test_catalog_respects_lab_mode_and_department_extraction(monkeypatch):

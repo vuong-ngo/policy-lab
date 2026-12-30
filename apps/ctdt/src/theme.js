@@ -120,11 +120,22 @@ export function getErrorDetail(err, fallback = 'Request failed.') {
   if (data && typeof data === 'object') {
     if (typeof data.reason === 'string' && data.reason.trim()) return data.reason;
     if (typeof data.detail === 'string' && data.detail.trim()) return data.detail;
+    if (data.detail && typeof data.detail === 'object' && !Array.isArray(data.detail)) {
+      if (typeof data.detail.detail === 'string' && data.detail.detail.trim()) {
+        return data.detail.detail;
+      }
+      if (typeof data.detail.reason === 'string' && data.detail.reason.trim()) {
+        return data.detail.reason;
+      }
+      if (typeof data.detail.reason_code === 'string' && data.detail.reason_code.trim()) {
+        return data.detail.reason_code;
+      }
+    }
     if (Array.isArray(data.detail) && data.detail.length > 0) {
       return data.detail
         .map((item) => item?.msg || JSON.stringify(item))
         .join('; ');
     }
   }
-  return err.message || fallback;
+  return typeof err.message === 'string' && err.message.trim() ? err.message : fallback;
 }
