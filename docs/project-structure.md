@@ -20,8 +20,8 @@ policy-lab/
 ├── LICENSE                          Policy Lab license
 │
 ├── apps/                            Sample client applications
-│   ├── ctdt/                        Curriculum sample app (guide, build, source, tests)
-│   └── moodle/                      LMS sample app (guide, build, source, tests)
+│   ├── ctdt/                        Standalone CTDT app (own Postgres DB, FastAPI backend, React+Nginx gateway, Compose, tests)
+│   └── moodle/                      Standalone Moodle LMS (own Postgres DB, PHP app, Cron, Nginx gateway, Compose, tests)
 │
 ├── services/                        Runtime services, Docker builds, and adapters
 │   ├── decision-api/                Shared HTTP API service (requirements.txt + requirements-verification.txt)
