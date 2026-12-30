@@ -30,7 +30,7 @@ Run `make ctdt` and open http://localhost:8082. CTDT mirrors the standalone 3-ti
 - `config/postgres/` (`01-schema.sql`, `02-seed.sql`) & `config/nginx/nginx.conf` — isolated syllabus database schema/seed and Nginx proxy to `backend:8001`
 - `container/entrypoint.sh` — gateway entrypoint generating `env-config.js`
 - `scripts/` (`configure.py`, `check-http.py`) & `manage.sh` — host-side configuration and HTTP health check (`bash manage.sh {configure|config|up|test|status|logs|down|purge --volumes}`)
-- `tests/test_ctdt.py` — host-side configuration, 3-tier Compose, Dockerfile, Nginx, DB seed and syntax tests (`make test-ctdt`)
+- `tests/test_ctdt.py` & `backend/tests/test_backend_api.py` — host-side configuration, 3-tier Compose, Dockerfile, Nginx, DB seed and syntax tests (`make test-ctdt`) plus FastAPI backend & External PEP unit tests (`make test-ctdt-api`)
 
 Use `bash tools/ctdt.sh {configure|config|up|test|down|ps|logs}` from the repository root to control the integrated `policy-lab-ctdt` project. CTDT displays and edits the 9-section university syllabus template within the `view`/`edit` authorization scope; decision logs and latency dashboards live separately in [Grafana](../../services/grafana/README.md) at http://localhost:3000.
 
