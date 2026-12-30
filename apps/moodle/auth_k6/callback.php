@@ -53,6 +53,7 @@ complete_user_login($user);
 $SESSION->k6access = [
     'userid' => $user->id,
     'token' => $tokens['access_token'],
+    'refresh_token' => is_string($tokens['refresh_token'] ?? null) ? $tokens['refresh_token'] : '',
     'expires' => time() + (int)$tokens['expires_in'],
 ];
 redirect(new moodle_url('/my/'));
