@@ -444,3 +444,50 @@ def test_api_authorize_forwards_purpose_for_list_filter():
             assert mock_log.call_args.kwargs["purpose"] == "list_filter"
     finally:
         app.dependency_overrides.clear()
+
+
+def test_opa_engine_fail_closed_on_4xx_5xx_and_invalid_body():
+    """EngineOPA raises EngineUnavailableError on non-200 HTTP and malformed/non-bool results."""
+    from app.engines.engine_opa import EngineOPA
+
+    opa = EngineOPA(opa_url="http://mock-opa:8181/v1/data/authz/allow")
+    facts = {"user": None, "resource": None}
+
+    for resp in (
+        httpx.Response(404, json={"code": "resource_not_found"}),
+        httpx.Response(503, text="unavailable"),
+        httpx.Response(200, json={}),
+        httpx.Response(200, json={"result": "yes"}),
+    ):
+        opa.client = httpx.Client(transport=httpx.MockTransport(lambda _req, r=resp: r))
+        with pytest.raises(EngineUnavailableError) as exc_info:
+            opa.authorize("gv_cntt_01", "view", "syllabus", "DC-CNTT-001", facts)
+        assert exc_info.value.engine == "opa"
+
+    opa.client = httpx.Client(
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json={"result": True}))
+    )
+    decision, _ = opa.authorize("gv_cntt_01", "view", "syllabus", "DC-CNTT-001", facts)
+    assert decision == "allow"
+
+    opa.client = httpx.Client(
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json={"result": False}))
+    )
+    decision, _ = opa.authorize("gv_cntt_01", "view", "syllabus", "DC-TOAN-001", facts)
+    assert decision == "deny"
+
+
+def test_reason_helper_distinguishes_secondary_dept_view_and_edit():
+    """ReasonHelper returns action-specific Vietnamese reason for CT06 (edit) vs EX07 (view)."""
+    from app.reason_helper import ReasonHelper
+
+    helper = ReasonHelper()
+    facts = {
+        "user": {"username": "gv_kiem_2khoa", "role": "giang_vien", "khoa": "CNTT", "khoa_phu": ["TOAN"]},
+        "resource": {"id": "DC-TOAN-001", "khoa": "TOAN"},
+    }
+    edit_reason = helper.evaluate_reason("gv_kiem_2khoa", "edit", "syllabus", "DC-TOAN-001", "deny", facts)
+    view_reason = helper.evaluate_reason("gv_kiem_2khoa", "view", "syllabus", "DC-TOAN-001", "deny", facts)
+    assert "chỉnh sửa" in edit_reason
+    assert "xem" in view_reason
+    assert "chỉnh sửa" not in view_reason
