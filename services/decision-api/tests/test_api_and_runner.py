@@ -342,3 +342,152 @@ def test_keycloak_admin_auth_refreshes_on_401_and_retries_timeout():
     assert tok == "tok-fresh"
     assert attempts["count"] == 3
     assert mock_sleep.call_count == 2
+
+
+def test_lab_control_page_and_engine_switch(monkeypatch):
+    """Standalone /lab control page switches active engine when LAB_MODE=true and returns 404 when LAB_MODE=false."""
+    from app.pep import get_active_engine, set_active_engine
+
+    client = TestClient(app)
+    prev_engine = get_active_engine()
+    try:
+        monkeypatch.setenv("LAB_MODE", "false")
+        assert client.get("/lab").status_code == 404
+        assert client.get("/lab/status").status_code == 404
+        assert client.post("/lab/engine", json={"engine": "cedar"}).status_code == 404
+
+        monkeypatch.setenv("LAB_MODE", "true")
+        monkeypatch.setenv("CTDT_PORT", "18082")
+        monkeypatch.setenv("MOODLE_PORT", "18081")
+        monkeypatch.setenv("GRAFANA_PORT", "13000")
+        monkeypatch.setenv("KEYCLOAK_PORT", "18080")
+        page = client.get("/lab")
+        assert page.status_code == 200
+        assert "Authorization Engine Control" in page.text
+        assert "http://localhost:18082" in page.text
+        assert "http://localhost:18081" in page.text
+        assert "http://localhost:13000" in page.text
+        assert "http://localhost:18080" in page.text
+
+        cross_site = client.post(
+            "/lab/engine",
+            json={"engine": "cedar"},
+            headers={"Sec-Fetch-Site": "cross-site"},
+        )
+        assert cross_site.status_code == 403
+
+        switched = client.post("/lab/engine", json={"engine": "cedar"})
+        assert switched.status_code == 200
+        assert switched.json() == {"engine": "cedar"}
+        assert client.get("/lab/status").json()["engine"] == "cedar"
+
+        invalid = client.post("/lab/engine", json={"engine": "unknown"})
+        assert invalid.status_code == 400
+    finally:
+        set_active_engine(prev_engine)
+
+
+def test_health_reports_active_runtime_engine(monkeypatch):
+    """GET /health reports the live active engine rather than stale AUTH_ENGINE env."""
+    from app.pep import get_active_engine, set_active_engine
+
+    monkeypatch.setenv("AUTH_ENGINE", "opa")
+    prev_engine = get_active_engine()
+    set_active_engine("cedar")
+    try:
+        with patch("app.main.db.fetch_one", return_value={"ok": 1}):
+            resp = TestClient(app).get("/health")
+        assert resp.status_code == 200
+        assert resp.json()["default_engine"] == "cedar"
+    finally:
+        set_active_engine(prev_engine)
+
+
+def test_api_authorize_forwards_purpose_for_list_filter():
+    """POST /api/authorize defaults purpose to 'app' and forwards explicit 'list_filter' to DecisionCore and AuditLogger."""
+    from app.auth import AuthContext, get_current_user
+    from app.decision_core import decision_core
+
+    mock_result = {
+        "decision": "allow",
+        "reason": "Allowed",
+        "engine": "opa",
+        "latency_ms": 1.0,
+        "end_to_end_ms": 1.5,
+    }
+    user = AuthContext(subject="gv_cntt_01", roles=["giang_vien"], khoa="CNTT", token="tok")
+    app.dependency_overrides[get_current_user] = lambda: user
+    client = TestClient(app)
+    try:
+        with (
+            patch.object(decision_core, "decide", return_value=mock_result) as mock_decide,
+            patch.object(decision_core.audit_logger, "log") as mock_log,
+        ):
+            r_default = client.post(
+                "/api/authorize",
+                json={"action": "view", "resource": {"type": "syllabus", "id": "DC-CNTT-001"}},
+            )
+            assert r_default.status_code == 200
+            assert mock_decide.call_args.kwargs["purpose"] == "app"
+            assert mock_log.call_args.kwargs["purpose"] == "app"
+
+            r_filter = client.post(
+                "/api/authorize",
+                json={
+                    "action": "view",
+                    "resource": {"type": "syllabus", "id": "DC-CNTT-001"},
+                    "purpose": "list_filter",
+                },
+            )
+            assert r_filter.status_code == 200
+            assert mock_decide.call_args.kwargs["purpose"] == "list_filter"
+            assert mock_log.call_args.kwargs["purpose"] == "list_filter"
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_opa_engine_fail_closed_on_4xx_5xx_and_invalid_body():
+    """EngineOPA raises EngineUnavailableError on non-200 HTTP and malformed/non-bool results."""
+    from app.engines.engine_opa import EngineOPA
+
+    opa = EngineOPA(opa_url="http://mock-opa:8181/v1/data/authz/allow")
+    facts = {"user": None, "resource": None}
+
+    for resp in (
+        httpx.Response(404, json={"code": "resource_not_found"}),
+        httpx.Response(503, text="unavailable"),
+        httpx.Response(200, json={}),
+        httpx.Response(200, json={"result": "yes"}),
+    ):
+        opa.client = httpx.Client(transport=httpx.MockTransport(lambda _req, r=resp: r))
+        with pytest.raises(EngineUnavailableError) as exc_info:
+            opa.authorize("gv_cntt_01", "view", "syllabus", "DC-CNTT-001", facts)
+        assert exc_info.value.engine == "opa"
+
+    opa.client = httpx.Client(
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json={"result": True}))
+    )
+    decision, _ = opa.authorize("gv_cntt_01", "view", "syllabus", "DC-CNTT-001", facts)
+    assert decision == "allow"
+
+    opa.client = httpx.Client(
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json={"result": False}))
+    )
+    decision, _ = opa.authorize("gv_cntt_01", "view", "syllabus", "DC-TOAN-001", facts)
+    assert decision == "deny"
+
+
+def test_reason_helper_distinguishes_secondary_dept_view_and_edit():
+    """ReasonHelper returns action-specific Vietnamese reason for CT06 (edit) vs EX07 (view)."""
+    from app.reason_helper import ReasonHelper
+
+    helper = ReasonHelper()
+    facts = {
+        "user": {"username": "gv_kiem_2khoa", "role": "giang_vien", "khoa": "CNTT", "khoa_phu": ["TOAN"]},
+        "resource": {"id": "DC-TOAN-001", "khoa": "TOAN"},
+    }
+    edit_reason = helper.evaluate_reason("gv_kiem_2khoa", "edit", "syllabus", "DC-TOAN-001", "deny", facts)
+    view_reason = helper.evaluate_reason("gv_kiem_2khoa", "view", "syllabus", "DC-TOAN-001", "deny", facts)
+    assert "chỉnh sửa" in edit_reason
+    assert "xem" in view_reason
+    assert "chỉnh sửa" not in view_reason

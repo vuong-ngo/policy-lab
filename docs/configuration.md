@@ -7,11 +7,11 @@ Run commands from the root. Use Python 3.10+, Bash, Make and Docker Compose with
 ## Prepare the lab
 
 1. Run `make check` to validate configuration and fixtures without starting containers.
-2. Run `make init` to generate the ignored `.env`, private Keycloak import and Moodle overrides. It fills in the [template](../.env.example) on first use, automatically backfills newly added Grafana keys (`GRAFANA_PORT`, `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`, `GRAFANA_DB_PASSWORD`) into an existing valid `.env` without overwriting existing passwords, and preserves incomplete manual files untouched.
+2. Run `make init` to generate the ignored `.env`, private Keycloak import, and CTDT/Moodle overrides (`.runtime/ctdt.env`, `.runtime/moodle.env`). It fills in the [template](../.env.example) on first use, automatically backfills newly added Grafana keys (`GRAFANA_PORT`, `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`, `GRAFANA_DB_PASSWORD`) into an existing valid `.env` without overwriting existing passwords, and preserves incomplete manual files untouched.
 3. Choose `DEFAULT_ENGINE` from `opa`, `cedar` and `keycloak`. Edit ports before first startup. Run `make init` again after edits to refresh the import. Keycloak imports a new realm on first startup. For an existing volume, reconcile changes in the running realm as well.
 4. Start the desired profile. Use `localhost` for browser login so the issuer matches the API configuration. The lab runner endpoint (`POST /authorize`) is only enabled when `LAB_MODE=true` (returns `404` when `LAB_MODE=false`) and should stay on loopback.
 
-The Keycloak administrator uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PASSWORD`. The six synthetic users share `LAB_DEMO_PASSWORD`. Use `LAB_ADMIN_KEY` only for lab administration. Grafana uses `GRAFANA_ADMIN_USER` (default `admin`) with `GRAFANA_ADMIN_PASSWORD` and queries PostgreSQL via the read-only role `grafana_ro` (`GRAFANA_DB_PASSWORD`). On a machine with an existing `.env` and PostgreSQL volume, run `make init` to backfill the Grafana keys into `.env`, recreate `postgres` with `docker compose --profile integration up -d postgres` (do not use `restart`), then run `make migrate` and `docker compose --profile integration up -d grafana`. Keep `.env`, `.runtime/`, `apps/moodle/.env`, logs and expanded Compose output private.
+The Keycloak administrator uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PASSWORD`. The six synthetic users share `LAB_DEMO_PASSWORD`. Use `LAB_ADMIN_KEY` only for lab administration. Grafana uses `GRAFANA_ADMIN_USER` (default `admin`) with `GRAFANA_ADMIN_PASSWORD` and queries PostgreSQL via the read-only role `grafana_ro` (`GRAFANA_DB_PASSWORD`). On a machine with an existing `.env` and PostgreSQL volume, run `make init` to backfill the Grafana keys into `.env`, recreate `postgres` with `docker compose --profile integration up -d postgres` (do not use `restart`), then run `make migrate` and `docker compose --profile integration up -d grafana`. Keep `.env`, `.runtime/`, `apps/ctdt/.env`, `apps/moodle/.env`, logs and expanded Compose output private.
 
 ## Profiles
 
@@ -19,14 +19,16 @@ The Keycloak administrator uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PA
 |---|---|
 | `make up` | OPA and Keycloak |
 | `make integration` | Adds PostgreSQL, Cedar, the Decision API and Grafana, then runs `make migrate` and `make sync` |
-| `make ctdt` | Integration stack with CTDT only (runs `make migrate` and `make sync`) |
-| `make moodle` | Integration stack with Moodle only (configure, startup and seed) |
-| `make apps` / `make both` | Integration stack with both CTDT and Moodle |
+| `make ctdt` | Integration stack plus standalone CTDT Compose project (`policy-lab-ctdt`) |
+| `make moodle` | Integration stack plus standalone Moodle Compose project (`policy-lab-moodle`) |
+| `make apps` | Integration stack with both CTDT and Moodle |
 | `make migrate` | Runs idempotent SQL migrations in `services/postgres/migrations/` and `03-grafana-ro.sh` |
 | `make sync` | Synchronizes PostgreSQL users, syllabi, courses and active enrollments to Keycloak AuthZ |
-| `make down` | Stop both projects and keep volumes |
+| `make down` | Stop core, CTDT and Moodle projects and keep volumes |
+| `make purge` | Stop core, CTDT and Moodle projects and delete Docker volumes (keeps local `.env`) |
+| `make clean-purge` | Full factory reset: stop all stacks, delete Docker volumes, caches, `.runtime/` and local `.env` files |
 
-Moodle uses its own Compose project and connects to `policy-lab_default`. See `bash tools/moodle.sh ps` for status. The Decision API writes to `.runtime/logs/`. The runner reads fixtures and logs and writes reports under `evidence/`.
+CTDT (`policy-lab-ctdt`, `bash tools/ctdt.sh ps`) and Moodle (`policy-lab-moodle`, `bash tools/moodle.sh ps`) each run as their own standalone 3-tier Compose project (own PostgreSQL DB, backend, and Nginx gateway) and connect to `policy-lab_default` solely to verify Keycloak OIDC tokens and call `POST http://decision-api:8000/api/authorize`. The Decision API writes to `.runtime/logs/`. The runner reads fixtures and logs and writes reports under `evidence/`.
 
 ## Addresses
 

@@ -42,13 +42,13 @@ jobs:
             openpolicyagent/opa:1.0.0 \
             check --strict /policies/policy.rego
 
-      - name: Run Decision API pytest suite
+      - name: Run Decision API and CTDT backend pytest suites
         env:
-          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/services/decision-api
+          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/services/decision-api:${{ github.workspace }}/apps/ctdt/backend
           AUDIT_JSONL_PATH: ${{ runner.temp }}/audit.jsonl
         run: |
           pip install -r services/decision-api/requirements.txt -r services/decision-api/requirements-verification.txt
-          pytest -v -p no:cacheprovider services/decision-api/tests
+          pytest -v -p no:cacheprovider services/decision-api/tests apps/ctdt/backend/tests
 
   cedar:
     name: Cedar Rust tests
@@ -59,7 +59,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy
+          components: clippy, rustfmt
 
       - uses: actions/cache@v4
         with:
@@ -71,16 +71,12 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('services/cedar/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-
 
-      - name: Clippy, schema check and baseline safety tests
+      - name: Format, Clippy, schema check and full Cedar test suite
         run: |
+          cargo fmt --manifest-path services/cedar/Cargo.toml -- --check
           cargo clippy --locked --all-targets --manifest-path services/cedar/Cargo.toml -- -D warnings
           cargo run --locked --manifest-path services/cedar/Cargo.toml -- --check
-          cargo test --locked --manifest-path services/cedar/Cargo.toml conflicting_enrolment_is_rejected_on_load
-          cargo test --locked --manifest-path services/cedar/Cargo.toml policy_evaluation_error_cannot_grant_access
-
-      - name: Full Cedar test suite (diagnostic until refactor/cedar-service merges)
-        continue-on-error: true
-        run: make test-cedar
+          make test-cedar
 
   frontend-and-moodle:
     name: CTDT build & Moodle PHP lint
@@ -157,8 +153,10 @@ jobs:
         if: failure()
         run: |
           mkdir -p /tmp/policy-lab-logs
-          docker compose --profile apps ps > /tmp/policy-lab-logs/ps.txt || true
-          docker compose --profile apps logs --no-color --tail=200 > /tmp/policy-lab-logs/compose.log || true
+          docker compose --profile integration ps > /tmp/policy-lab-logs/ps.txt || true
+          bash tools/ctdt.sh ps >> /tmp/policy-lab-logs/ps.txt || true
+          docker compose --profile integration logs --no-color --tail=200 > /tmp/policy-lab-logs/compose.log || true
+          bash tools/ctdt.sh logs --no-color --tail=200 > /tmp/policy-lab-logs/ctdt.log || true
 
       - uses: actions/upload-artifact@v4
         if: failure()

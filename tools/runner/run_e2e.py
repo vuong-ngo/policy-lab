@@ -67,7 +67,8 @@ def main():
     auth_error_cases = list(data.get("auth_error_cases", []))
     engines = [e.strip() for e in args.engines.split(",") if e.strip()]
 
-    client = httpx.Client(timeout=10.0)
+    # > KEYCLOAK_TIMEOUT (45s) để nhận phản hồi lỗi chuẩn từ Decision API thay vì ngắt sớm.
+    client = httpx.Client(timeout=50.0)
     token_cache: Dict[str, Optional[str]] = {}
 
     print("\n=======================================================")

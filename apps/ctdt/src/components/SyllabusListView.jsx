@@ -70,7 +70,7 @@ export default function SyllabusListView({
           }}
         >
           {record._restricted && (
-            <Tooltip title="Belongs to another department">
+            <Tooltip title="Restricted by active access policy">
               <Lock size={14} color={THEME.peachText} />
             </Tooltip>
           )}

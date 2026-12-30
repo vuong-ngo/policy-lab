@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Descriptions, Empty, Spin, Table } from 'antd';
 import { ArrowLeft, Edit3 } from 'lucide-react';
 import { apiRequest } from '../api/client';
@@ -14,6 +14,7 @@ const LEVEL_STYLES = {
 export default function SyllabusDetailView({
   syllabusId,
   activeEngine,
+  onEngineUpdate,
   onUnauthorized,
   onBack,
   onEdit,
@@ -22,6 +23,8 @@ export default function SyllabusDetailView({
   const [syllabus, setSyllabus] = useState(null);
   const [forbidden, setForbidden] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const engineRef = useRef(activeEngine);
+  engineRef.current = activeEngine;
 
   const loadDetail = useCallback(async () => {
     if (!syllabusId) return;
@@ -30,16 +33,21 @@ export default function SyllabusDetailView({
     setErrorMsg('');
     try {
       const detail = await apiRequest(`/api/syllabi/${encodeURIComponent(syllabusId)}`, {
-        engine: activeEngine,
         onUnauthorized,
       });
       setSyllabus(detail);
+      if (detail?.authz?.engine && onEngineUpdate) {
+        onEngineUpdate(detail.authz.engine);
+      }
     } catch (err) {
       if (err.status === 403) {
         setSyllabus(null);
+        if (err.data?.engine && onEngineUpdate) {
+          onEngineUpdate(err.data.engine);
+        }
         setForbidden({
           reason: getErrorDetail(err, 'Access denied by authorization engine.'),
-          engine: err.data?.engine || activeEngine,
+          engine: err.data?.engine || engineRef.current,
           latencyMs: err.data?.latency_ms,
         });
       } else if (err.status !== 401) {
@@ -48,7 +56,7 @@ export default function SyllabusDetailView({
     } finally {
       setLoading(false);
     }
-  }, [syllabusId, activeEngine, onUnauthorized]);
+  }, [syllabusId, onEngineUpdate, onUnauthorized]);
 
   useEffect(() => {
     loadDetail();

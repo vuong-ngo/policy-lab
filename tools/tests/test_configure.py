@@ -39,6 +39,11 @@ class ConfigureTests(unittest.TestCase):
         self.assertEqual(values["GRAFANA_PORT"], "3000")
 
         runtime = self.root / ".runtime"
+        ctdt_env = (runtime / "ctdt.env").read_text()
+        self.assertIn("LAB_CTDT_PORT=8082", ctdt_env)
+        self.assertIn("KEYCLOAK_PUBLIC_URL=http://localhost:8080", ctdt_env)
+        self.assertIn("MOODLE_URL=http://localhost:8081", ctdt_env)
+        self.assertIn("LAB_MODE=true", ctdt_env)
         self.assertIn(
             "KEYCLOAK_PUBLIC_URL=http://localhost:8080",
             (runtime / "moodle.env").read_text(),

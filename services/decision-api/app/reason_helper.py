@@ -42,6 +42,8 @@ class ReasonHelper:
             syl_khoa = res.get("khoa", "")
             if user_khoa != syl_khoa:
                 if syl_khoa in user_khoa_phu:
+                    if action == "view":
+                        return "Chỉ khoa chính mới có quyền xem đề cương (CT06/EX07)"
                     return "Chỉ khoa chính mới có quyền chỉnh sửa đề cương (CT06)"
                 return "Khác Khoa quản lý"
             return "Không có quyền truy cập đề cương"

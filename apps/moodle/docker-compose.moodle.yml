@@ -1,5 +1,5 @@
 # Override để chạy Moodle (cổng 8081) nối chung mạng với stack Policy Lab.
-# Dùng qua: bash tools/moodle.sh {configure|up|seed|down|ps|logs}
+# Dùng qua: bash tools/moodle.sh {configure|config|up|seed|down|ps|logs}
 x-k6-plugin: &k6_plugin
   type: bind
   source: ./auth_k6

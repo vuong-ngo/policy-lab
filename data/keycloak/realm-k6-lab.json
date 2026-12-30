@@ -238,7 +238,7 @@
     },
     {
       "clientId": "k6-moodle",
-      "name": "Moodle LMS Lab (Port 8082)",
+      "name": "Moodle LMS Lab (Port 8081)",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,

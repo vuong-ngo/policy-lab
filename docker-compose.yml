@@ -38,7 +38,7 @@ services:
       start_period: 60s
 
   postgres:
-    profiles: [integration, apps]
+    profiles: [integration]
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: k6_authz
@@ -57,7 +57,7 @@ services:
       retries: 15
 
   cedar:
-    profiles: [integration, apps]
+    profiles: [integration]
     build: ./services/cedar
     ports:
       - "127.0.0.1:${CEDAR_PORT:-8282}:8182"
@@ -66,7 +66,7 @@ services:
       - ./data/data.json:/data/data.json:ro
 
   decision-api:
-    profiles: [integration, apps]
+    profiles: [integration]
     build:
       context: .
       dockerfile: services/decision-api/Dockerfile
@@ -79,6 +79,10 @@ services:
       CEDAR_URL: http://cedar:8182
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       KEYCLOAK_PUBLIC_URL: http://localhost:${KEYCLOAK_PORT:-8080}
+      KEYCLOAK_PORT: ${KEYCLOAK_PORT:-8080}
+      CTDT_PORT: ${CTDT_PORT:-8082}
+      MOODLE_PORT: ${MOODLE_PORT:-8081}
+      GRAFANA_PORT: ${GRAFANA_PORT:-3000}
       KEYCLOAK_ADMIN_USER: ${KEYCLOAK_ADMIN_USERNAME:-lab-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
@@ -127,21 +131,8 @@ services:
       - ./evidence:/app/evidence
     command: ["python", "-m", "tools.runner.run_cases"]
 
-  ctdt:
-    profiles: [apps]
-    build: ./apps/ctdt
-    ports:
-      - "127.0.0.1:${CTDT_PORT:-8082}:80"
-    environment:
-      KEYCLOAK_PUBLIC_URL: http://localhost:${KEYCLOAK_PORT:-8080}
-      MOODLE_URL: http://localhost:${MOODLE_PORT:-8081}
-      LAB_MODE: "${LAB_MODE:-true}"
-    depends_on:
-      decision-api:
-        condition: service_healthy
-
   grafana:
-    profiles: [integration, apps]
+    profiles: [integration]
     image: grafana/grafana-oss:11.4.0
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"

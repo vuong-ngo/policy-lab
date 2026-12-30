@@ -127,6 +127,11 @@ def configure(root=ROOT):
         json.dump(realm, tmp, ensure_ascii=False)
     os.chmod(tmp.name, 0o644)
     os.replace(tmp.name, runtime / "k6-lab-realm.json")
+    with (runtime / "ctdt.env").open("w", encoding="utf-8") as output:
+        print("LAB_CTDT_PORT=" + settings["CTDT_PORT"], file=output)
+        print("KEYCLOAK_PUBLIC_URL=http://localhost:" + settings["KEYCLOAK_PORT"], file=output)
+        print("MOODLE_URL=http://localhost:" + settings["MOODLE_PORT"], file=output)
+        print("LAB_MODE=" + settings.get("LAB_MODE", "true"), file=output)
     with (runtime / "moodle.env").open("w", encoding="utf-8") as output:
         print("LAB_MOODLE_PORT=" + settings["MOODLE_PORT"], file=output)
         print("KEYCLOAK_PUBLIC_URL=http://localhost:" + settings["KEYCLOAK_PORT"], file=output)

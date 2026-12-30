@@ -21,7 +21,7 @@ Use `resource.type = course`. Keep enrollment and instructor assignments in the 
 
 ## Local startup
 
-Run `make moodle` (Moodle only) or `make apps` / `make both` (Moodle + CTDT) and open http://localhost:8081. The gateway publishes port 8080. The integrated override mounts `auth_k6/` as the Moodle authentication plugin and joins the application to the Policy Lab network. Use `bash tools/moodle.sh ps` for status.
+Run `make moodle` (Moodle only) or `make apps` (Moodle + CTDT) and open http://localhost:8081. The gateway publishes port 8080. The integrated override mounts `auth_k6/` as the Moodle authentication plugin and joins the application to the Policy Lab network. Use `bash tools/moodle.sh ps` for status.
 
 CTDT and Moodle share the same Keycloak lab accounts, but `auth_k6/login.php` sends `prompt=login` to Keycloak so navigating from CTDT to Moodle still requires an explicit Moodle sign-in rather than silently reusing the CTDT SSO session.
 

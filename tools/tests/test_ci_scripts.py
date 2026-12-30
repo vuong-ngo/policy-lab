@@ -35,6 +35,8 @@ class SecurityTests(unittest.TestCase):
         files = [
             ".env",
             ".env.example",
+            "apps/ctdt/.env",
+            "apps/ctdt/.env.example",
             "apps/moodle/.env.example",
             ".runtime/k6-lab-realm.json",
             "logs/audit.jsonl",
@@ -43,7 +45,13 @@ class SecurityTests(unittest.TestCase):
         ]
         self.assertEqual(
             find_forbidden_tracked(files),
-            [".env", ".runtime/k6-lab-realm.json", "logs/audit.jsonl", "secrets/dev.key"],
+            [
+                ".env",
+                "apps/ctdt/.env",
+                ".runtime/k6-lab-realm.json",
+                "logs/audit.jsonl",
+                "secrets/dev.key",
+            ],
         )
 
 
