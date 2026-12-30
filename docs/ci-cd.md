@@ -9,7 +9,7 @@ Policy Lab keeps GitHub Actions intentionally simple with two workflows—**CI T
 | Workflow | File | Triggers | Purpose |
 |---|---|---|---|
 | **CI Test** | [.github/workflows/ci-test.yml](../.github/workflows/ci-test.yml) | Push & PR to `develop`/`main` (skipping docs-only edits), manual | Runs fast unit/build/lint jobs in parallel (`api-and-static`, `cedar`, `frontend-and-moodle`), then boots the live stack for `integration` (FR-06 core/extended + E2E) only if all fast checks pass |
-| **CD Release** | [.github/workflows/cd-release.yml](../.github/workflows/cd-release.yml) | Tags `v*.*.*`, manual | Runs full verification + FR-08 p95 benchmark (optional Moodle check), builds & pushes GHCR images (`decision-api`, `cedar`, `ctdt`), and publishes a GitHub Release with FR-06 & FR-08 evidence |
+| **CD Release** | [.github/workflows/cd-release.yml](../.github/workflows/cd-release.yml) | Tags `v*.*.*`, manual | Runs full verification + FR-08 p95 benchmark (optional Moodle check), builds & pushes GHCR images (`decision-api`, `cedar`, `ctdt-backend`, `ctdt`), and publishes a GitHub Release with FR-06 & FR-08 evidence |
 
 ## Pipeline topology
 
@@ -17,7 +17,7 @@ Policy Lab keeps GitHub Actions intentionally simple with two workflows—**CI T
 flowchart LR
   subgraph CI["CI Test (ci-test.yml)"]
     API["api-and-static\n(make check · OPA strict · pytest)"]
-    CED["cedar\n(clippy · --check · safety tests)"]
+    CED["cedar\n(fmt · clippy · --check · cargo test)"]
     FE["frontend-and-moodle\n(CTDT Vite build · Moodle PHP 8.3 lint)"]
     E2E["integration\n(make ctdt · verify-live · sync\nrun-cases · extended · e2e)"]
     API & CED & FE --> E2E

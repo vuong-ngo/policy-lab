@@ -59,7 +59,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy
+          components: clippy, rustfmt
 
       - uses: actions/cache@v4
         with:
@@ -71,16 +71,12 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('services/cedar/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-
 
-      - name: Clippy, schema check and baseline safety tests
+      - name: Format, Clippy, schema check and full Cedar test suite
         run: |
+          cargo fmt --manifest-path services/cedar/Cargo.toml -- --check
           cargo clippy --locked --all-targets --manifest-path services/cedar/Cargo.toml -- -D warnings
           cargo run --locked --manifest-path services/cedar/Cargo.toml -- --check
-          cargo test --locked --manifest-path services/cedar/Cargo.toml conflicting_enrolment_is_rejected_on_load
-          cargo test --locked --manifest-path services/cedar/Cargo.toml policy_evaluation_error_cannot_grant_access
-
-      - name: Full Cedar test suite (diagnostic until refactor/cedar-service merges)
-        continue-on-error: true
-        run: make test-cedar
+          make test-cedar
 
   frontend-and-moodle:
     name: CTDT build & Moodle PHP lint
