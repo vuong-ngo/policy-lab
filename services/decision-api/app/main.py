@@ -11,7 +11,7 @@ from app.auth import AuthContext, get_current_user
 from app.decision_core import decision_core
 from app.errors import EngineUnavailableError
 from app.models import AuthenticatedDecisionRequest, DecisionRequest, DecisionResponse
-from app.pep import ForbiddenDecisionError, resolve_engine
+from app.pep import ForbiddenDecisionError, get_active_engine, resolve_engine
 from app.routers import courses, lab, me, syllabi
 
 
@@ -83,7 +83,7 @@ def health_check():
         "status": "ok" if db_ok else "degraded",
         "db": db_ok,
         "engines": ["opa", "cedar", "keycloak"],
-        "default_engine": os.getenv("AUTH_ENGINE", "opa"),
+        "default_engine": get_active_engine(),
         "lab_mode": os.getenv("LAB_MODE", "true").lower() == "true",
     }
 
@@ -140,7 +140,7 @@ def authorize_with_jwt(
             engine=chosen_engine,
             bearer_token=user.token,
             source="app",
-            purpose="app",
+            purpose=req.purpose,
             log_immediately=False,
         )
     except ValueError as e:
@@ -159,7 +159,7 @@ def authorize_with_jwt(
         end_to_end_ms=result["end_to_end_ms"],
         request_total_ms=req_total_ms,
         source="app",
-        purpose="app",
+        purpose=req.purpose,
     )
 
     return DecisionResponse(
